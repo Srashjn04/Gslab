@@ -740,6 +740,8 @@ dialog select {
 .jg-c4 i{aspect-ratio:1;border-radius:50%;background:var(--bg);cursor:pointer}.jg-c4 i.p1{background:#e53935}.jg-c4 i.p2{background:#fdd835}.jg-c4 i.w{box-shadow:0 0 0 4px #fff inset}
 .jg-mem{display:grid;grid-template-columns:repeat(4,76px);gap:8px}.jg-mem button{height:76px;font-size:34px;border:2px solid var(--bd);border-radius:12px;background:var(--y);color:#111;cursor:pointer;font-weight:700}
 .jg-mem button.up{background:var(--card)}.jg-mem button.ok{background:var(--okbg)}.jg-h{margin:10px 0;padding-left:18px}
+.jg-tr{max-width:460px;margin:0 auto}.jg-tr canvas{display:block;width:100%;border-radius:14px;touch-action:none;cursor:crosshair;background:#1d2733;-webkit-user-select:none;user-select:none}
+.jg-tr .jg-end{text-align:center;padding:14px 6px}.jg-tr .jg-end b.big{font-size:44px;display:block;line-height:1.1}.jg-help{max-width:460px;margin:0 auto;line-height:1.5}.jg-help li{margin:4px 0}
 @media(max-width:480px){.jg-tt{grid-template-columns:repeat(3,80px)}.jg-tt button{height:80px}.jg-mem{grid-template-columns:repeat(4,68px)}.jg-mem button{height:68px}}
 .pn {
   background: var(--card);
@@ -2784,7 +2786,7 @@ function avFoto() {
   u.addEventListener("input", upd); u.addEventListener("change", upd); upd();
 })();
 /* ---- aviso de versión nueva ---- */
-var APP_VER = "2026-12-29 14:00";
+var APP_VER = "2026-12-29 19:28";
 function verBanner(newV) {
   if ($("verBn")) return;
   var d = document.createElement("div"); d.id = "verBn";
@@ -2934,7 +2936,7 @@ function jgSc() { try { return JSON.parse(localStorage.getItem("gs_juegos")) || 
 function jgAdd(k, f) { var s = jgSc(); s[k] = s[k] || { g: 0, e: 0, p: 0 }; f(s[k]); try { localStorage.setItem("gs_juegos", JSON.stringify(s)); } catch (e) {} }
 function jgRow(k) { var s = (jgSc()[k]) || { g: 0, e: 0, p: 0 }; return "Ganaste " + s.g + " · Empates " + s.e + " · Perdiste " + s.p; }
 function juegosPage() {
-  var M = $("main"), games = [["tateti", "❌⭕", "Ta-te-ti", "Contra la compu o entre dos"], ["c4", "🔴🟡", "4 en raya", "Juntá cuatro fichas en línea"], ["mem", "🧪", "Memoria", "Encontrá los pares del laboratorio"], ["num", "🔢", "Adiviná el número", "Del 1 al 100, con pistas"]];
+  var M = $("main"), games = [["tateti", "❌⭕", "Ta-te-ti", "Contra la compu o entre dos"], ["c4", "🔴🟡", "4 en raya", "Juntá cuatro fichas en línea"], ["mem", "🧪", "Memoria", "Encontrá los pares del laboratorio"], ["num", "🔢", "Adiviná el número", "Del 1 al 100, con pistas"], ["tiro", "🎯", "Tiro al blanco", "Disparale a las probetas que fallan"]];
   var h = '<div class="hd no-print"><div><h1>Descanso 🎮</h1><small>Mini juegos para despejarse un rato</small></div>' + (JG.g !== "menu" ? '<div><button class="o" id="jgBack">← Juegos</button></div>' : "") + "</div>";
   if (JG.g === "menu") {
     h += '<div class="jg-menu">' + games.map(function (g) { return '<button class="jg-card" data-jg="' + g[0] + '"><span class="jg-e">' + g[1] + "</span><b>" + g[2] + "</b><small>" + g[3] + "</small></button>"; }).join("") + "</div>";
@@ -2951,6 +2953,7 @@ function juegosPage() {
   if (JG.g === "tateti") tateti(box, opts, bindOpts);
   else if (JG.g === "c4") c4(box, opts, bindOpts);
   else if (JG.g === "mem") memoria(box);
+  else if (JG.g === "tiro") tiro(box);
   else numero(box);
 }
 function tateti(box, opts, bindOpts) {
@@ -3039,6 +3042,91 @@ function numero(box) {
     $("jgGo").onclick = go; $("jgN").onkeydown = function (e) { if (e.key === "Enter") go(); }; $("jgN").focus();
   }
   start();
+}
+
+/* ---- Tiro al blanco (galería de probetas) ---- */
+function tiro(box) {
+  var W = 360, H = 480, DUR = 45, LANES = [135, 225, 315, 405];
+  var rec = (jgSc().tiro || {});
+  function intro(last) {
+    box.innerHTML = '<div class="jg-tr"><p class="jg-msg">🎯 Tiro al blanco</p>' + (last ? '<div class="jg-end"><b class="big">' + last.score + ' pts</b>' + (last.nuevo ? '<p><b>🏆 ¡Nuevo récord!</b></p>' : "") + '<p class="mut">Impactos ' + last.hits + ' de ' + last.shots + ' disparos · Precisión ' + (last.shots ? Math.round(last.hits * 100 / last.shots) : 0) + '% · Mejor racha ×' + last.mx + "</p></div>" : "") +
+      '<ul class="jg-help"><li>🔴 <b>Probeta que FALLA</b> (✕): disparale, suma puntos. Las chicas y rápidas dan más.</li><li>🟢 <b>Probeta que CUMPLE</b> (✓): no le tires, resta 15 puntos y corta la racha.</li><li>⭐ <b>Dorada</b>: +50 puntos y 2 segundos extra.</li><li>Cada 5 aciertos seguidos sube el multiplicador (hasta ×5). Errar un tiro lo baja.</li></ul>' +
+      '<p><button id="jgGo">' + (last ? "Jugar de nuevo" : "Jugar · 45 segundos") + '</button></p><small class="mut">Récord: ' + (rec.best || 0) + " pts · Partidas: " + (rec.n || 0) + '</small><p><small class="mut">GS Concretos · Tecnología avanzada en cada metro cúbico</small></p></div>';
+    $("jgGo").onclick = play;
+  }
+  function play() {
+    box.innerHTML = '<div class="jg-tr"><canvas id="jgTc"></canvas></div>';
+    var cv = $("jgTc"), cx = cv.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var cw = Math.min(($("jgTc").parentNode.clientWidth) || 360, 460); cv.style.width = cw + "px"; cv.style.height = Math.round(cw * H / W) + "px";
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(cw * H / W * dpr);
+    var k = cv.width / W;
+    var st = { t: DUR, score: 0, combo: 0, mx: 1, shots: 0, hits: 0, tg: [], fx: [], sp: 0.4, mouse: null, over: false, flash: null }, last = 0, dirs = [1, -1, 1, -1];
+    function mult() { return Math.min(5, 1 + Math.floor(st.combo / 5)); }
+    function spawn() {
+      var li = Math.floor(Math.random() * LANES.length), dir = dirs[li], roll = Math.random(), type = roll < 0.1 ? "gold" : roll < 0.4 ? "good" : "bad";
+      var r = type === "gold" ? 17 : 20 + Math.random() * 12, prog = Math.min(1, (DUR - st.t) / DUR), v = (55 + Math.random() * 60 + prog * 45) * (type === "gold" ? 1.5 : 1);
+      var pts = type === "gold" ? 50 : (r < 25 ? 20 : 10) + (v > 130 ? 5 : 0);
+      st.tg.push({ x: dir > 0 ? -r : W + r, y: LANES[li], r: r, v: v * dir, type: type, pts: pts, ph: Math.random() * 6, bob: type === "gold" ? 10 : 0 });
+    }
+    function pos(e) { var b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * W / b.width, y: (e.clientY - b.top) * H / b.height }; }
+    function pop(x, y, txt, col) { st.fx.push({ x: x, y: y, txt: txt, col: col, a: 1 }); }
+    function shoot(e) {
+      if (st.over) return; e.preventDefault();
+      var m = pos(e); st.mouse = m; st.shots++; st.flash = { x: m.x, y: m.y, a: 1 };
+      var hit = null;
+      for (var i = st.tg.length - 1; i >= 0; i--) { var g = st.tg[i], gy = g.y + Math.sin(g.ph) * g.bob, dx = m.x - g.x, dy = m.y - gy; if (dx * dx + dy * dy <= (g.r * 1.15) * (g.r * 1.15)) { hit = g; break; } }
+      if (!hit) { st.combo = 0; pop(m.x, m.y - 10, "·", "#b0bec5"); return; }
+      st.tg.splice(st.tg.indexOf(hit), 1);
+      if (hit.type === "good") { st.score = Math.max(0, st.score - 15); st.combo = 0; pop(hit.x, hit.y - 18, "−15 · cumple", "#ff8a80"); }
+      else { st.hits++; st.combo++; var mu = mult(); st.mx = Math.max(st.mx, mu); var gain = hit.pts * mu; st.score += gain; if (hit.type === "gold") st.t = Math.min(DUR + 10, st.t + 2); pop(hit.x, hit.y - 18, "+" + gain + (hit.type === "gold" ? " ⭐ +2s" : ""), hit.type === "gold" ? "#ffe082" : "#fff"); }
+    }
+    cv.addEventListener("pointerdown", shoot);
+    cv.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") st.mouse = pos(e); });
+    cv.addEventListener("pointerleave", function () { st.mouse = null; });
+    function probeta(g) {
+      var gy = g.y + Math.sin(g.ph) * g.bob, w = g.r * 1.45, h = g.r * 2, x = g.x - w / 2, y = gy - h / 2;
+      var col = g.type === "bad" ? ["#e53935", "#ff8a80"] : g.type === "good" ? ["#2e9e4f", "#8be3a5"] : ["#f9a825", "#fff1a8"];
+      cx.fillStyle = "rgba(0,0,0,.25)"; cx.beginPath(); cx.ellipse(g.x, gy + h / 2 + 4, w * .6, 4, 0, 0, 6.3); cx.fill();
+      cx.fillStyle = col[0]; cx.beginPath(); cx.moveTo(x, y + 6); cx.lineTo(x, y + h - 6); cx.quadraticCurveTo(x, y + h, x + 6, y + h); cx.lineTo(x + w - 6, y + h); cx.quadraticCurveTo(x + w, y + h, x + w, y + h - 6); cx.lineTo(x + w, y + 6); cx.fill();
+      cx.fillStyle = col[1]; cx.beginPath(); cx.ellipse(g.x, y + 6, w / 2, 6, 0, 0, 6.3); cx.fill();
+      cx.fillStyle = "rgba(255,255,255,.22)"; cx.fillRect(x + 4, y + 10, 4, h - 20);
+      cx.fillStyle = "#fff"; cx.font = "bold " + Math.round(g.r * 0.95) + "px sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(g.type === "bad" ? "✕" : g.type === "good" ? "✓" : "★", g.x, gy + 3);
+    }
+    function draw() {
+      var g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#26364a"); g.addColorStop(1, "#141c26");
+      cx.setTransform(k, 0, 0, k, 0, 0); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+      cx.strokeStyle = "rgba(255,255,255,.04)"; cx.lineWidth = 1; for (var i = 0; i < W; i += 40) { cx.beginPath(); cx.moveTo(i, 0); cx.lineTo(i, H); cx.stroke(); } for (i = 0; i < H; i += 40) { cx.beginPath(); cx.moveTo(0, i); cx.lineTo(W, i); cx.stroke(); }
+      LANES.forEach(function (y) { cx.fillStyle = "#3b4a5c"; cx.fillRect(0, y + 24, W, 6); cx.fillStyle = "#566b82"; cx.fillRect(0, y + 24, W, 2); });
+      st.tg.forEach(probeta);
+      st.fx.forEach(function (f) { cx.globalAlpha = Math.max(0, f.a); cx.fillStyle = f.col; cx.font = "bold 15px sans-serif"; cx.textAlign = "center"; cx.textBaseline = "alphabetic"; cx.fillText(f.txt, f.x, f.y); cx.globalAlpha = 1; });
+      if (st.flash && st.flash.a > 0) { cx.globalAlpha = st.flash.a; cx.strokeStyle = "#ffd54f"; cx.lineWidth = 3; cx.beginPath(); cx.arc(st.flash.x, st.flash.y, 8 + (1 - st.flash.a) * 22, 0, 6.3); cx.stroke(); cx.globalAlpha = 1; }
+      if (st.mouse) { cx.strokeStyle = "#ffd54f"; cx.lineWidth = 2; cx.beginPath(); cx.arc(st.mouse.x, st.mouse.y, 12, 0, 6.3); cx.moveTo(st.mouse.x - 18, st.mouse.y); cx.lineTo(st.mouse.x + 18, st.mouse.y); cx.moveTo(st.mouse.x, st.mouse.y - 18); cx.lineTo(st.mouse.x, st.mouse.y + 18); cx.stroke(); }
+      cx.fillStyle = "rgba(0,0,0,.35)"; cx.fillRect(0, 0, W, 52);
+      cx.fillStyle = "#fff"; cx.textBaseline = "alphabetic"; cx.textAlign = "left"; cx.font = "bold 22px sans-serif"; cx.fillText(st.score + " pts", 12, 30);
+      cx.textAlign = "right"; cx.font = "bold 15px sans-serif"; cx.fillStyle = mult() > 1 ? "#ffd54f" : "#cfd8dc"; cx.fillText("×" + mult() + (st.combo ? "  racha " + st.combo : ""), W - 12, 24);
+      cx.fillStyle = "rgba(255,255,255,.18)"; cx.fillRect(12, 40, W - 24, 6); cx.fillStyle = st.t < 8 ? "#ff5252" : "#ffd54f"; cx.fillRect(12, 40, (W - 24) * Math.max(0, Math.min(1, st.t / DUR)), 6);
+      cx.fillStyle = "#cfd8dc"; cx.font = "12px sans-serif"; cx.textAlign = "right"; cx.fillText(Math.ceil(Math.max(0, st.t)) + " s", W - 12, 36);
+    }
+    function end() {
+      st.over = true; var nuevo = st.score > (rec.best || 0), s = jgSc(); s.tiro = s.tiro || {}; s.tiro.n = (s.tiro.n || 0) + 1; if (nuevo) s.tiro.best = st.score;
+      try { localStorage.setItem("gs_juegos", JSON.stringify(s)); } catch (e) {} rec = s.tiro;
+      intro({ score: st.score, hits: st.hits, shots: st.shots, mx: st.mx, nuevo: nuevo });
+    }
+    function loop(ts) {
+      if (!document.body.contains(cv) || st.over) return;
+      var dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
+      st.t -= dt; st.sp -= dt;
+      if (st.sp <= 0) { spawn(); st.sp = Math.max(0.32, 0.8 - (DUR - st.t) * 0.01) * (0.7 + Math.random() * 0.6); }
+      st.tg.forEach(function (g) { g.x += g.v * dt; g.ph += dt * 4; }); st.tg = st.tg.filter(function (g) { return g.x > -50 && g.x < W + 50; });
+      st.fx.forEach(function (f) { f.y -= 28 * dt; f.a -= dt * 1.3; }); st.fx = st.fx.filter(function (f) { return f.a > 0; });
+      if (st.flash) st.flash.a -= dt * 4;
+      draw();
+      if (st.t <= 0) return end();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+  intro(null);
 }
 function papeleraPage() {
   var M = $("main"), a = trAll().sort(function (x, y) { return String(y.del_at).localeCompare(String(x.del_at)); });
@@ -7014,7 +7102,7 @@ function impXls() {
     cEnq(cRow(a[a.length - 1]));
     localStorage.setItem("gs_imp_blaine1", "1");
     audLog("importó", "blaine", "imp-blaine-xls1", "Blaine · registros del Excel 15–22/12/2026", null);
-    if (typeof ed !== "undefined" && !ed && !document.body.classList.contains("locked")) render();
+    if (typeof ed !== "undefined" && !ed && sh !== "juegos" && !document.body.classList.contains("locked")) render();
   } catch (e) {}
 }
 setTimeout(impXls, 4000);
