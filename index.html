@@ -1267,10 +1267,18 @@ input,select,textarea{background:var(--card2);color:var(--tx);border-color:var(-
 @media (max-width:860px){#bnav button.on{background:rgba(255,138,0,.20)}.dash .kk b{font-size:26px}}
 .avz{border-color:var(--bad);background:var(--badbg);color:var(--tx)}.avz button{color:#111}
 .dash .kk small{display:block}
+#gKn{margin:2px 0 10px}#gKn small{display:block;color:var(--mut);font-size:12px;margin:0 0 6px}#gKn .kl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.gk{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);border-radius:999px;padding:4px 4px 4px 4px;cursor:pointer;font:inherit;font-size:14px;max-width:100%}
+.gk i{width:28px;height:28px;border-radius:50%;background:#FF8A00;color:#111;display:grid;place-items:center;font-style:normal;font-weight:800;flex:none;background-size:cover;background-position:center}
+.gk b{font-weight:600;padding-right:2px}.gk u{text-decoration:none;color:var(--mut);padding:2px 8px;font-size:15px;border-left:1px solid var(--bd)}.gk.on{border-color:#FF8A00}
+.act td small{color:var(--mut)}.act td b{display:inline}
+#gate button.gk{width:auto;min-height:0;margin:0;padding:4px;background:var(--card2);color:var(--tx);border:1px solid var(--bd);border-radius:999px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:none}
+#gate button.gk.on{border-color:#FF8A00;background:rgba(255,138,0,.14)}#gate button.gk b{padding:0 2px}#gate button.gk u{padding:2px 8px;margin-left:2px}
 </style>
 </head>
 <body class="locked">
 <div id="gate"><div class="gc"><img id="gPic" alt="" style="display:none;width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid #FF8A00;margin:0 auto 10px;box-shadow:0 4px 18px rgba(0,0,0,.4)"><img data-logo alt="GS Concretos"><h1>GS Concretos</h1><p>Laboratorio · Ingresá para continuar</p><p class="slo">Tecnología avanzada en cada metro cúbico</p>
+ <div id="gKn" hidden></div>
  <label>Usuario<input id="gU" autocomplete="username" autocapitalize="off"></label>
  <label>Contraseña<input id="gP" type="password" autocomplete="current-password"></label>
  <div class="err" id="gErr"></div><button id="gGo">Ingresar</button></div></div>
@@ -2631,7 +2639,20 @@ var store = {
 /* ---- calidad y auditoría: historial de cambios, control de formularios, Excel completo ---- */
 var AUD_K = "gs_audit_v1";
 function audAll() { try { return JSON.parse(localStorage.getItem(AUD_K)) || []; } catch (e) { return []; } }
-function audSave(a) { try { if (a.length > 4000) a = a.slice(-4000); localStorage.setItem(AUD_K, JSON.stringify(a)); } catch (e) {} }
+var ACT = { ingreso: 1, salio: 1, ver: 1 }; /* actividad de usuarios: ingresos, salidas y pantallas que abre cada uno */
+var BOSS = ["leandro", "elias"]; /* los únicos que pueden ver la actividad */
+function isBoss() {
+  var u = "";
+  try { u = CS && CS.email ? String(CS.email).split("@")[0] : ""; } catch (e) {}
+  if (!u) u = String(ME && ME.n || "");
+  return BOSS.indexOf(u.toLowerCase()) >= 0;
+}
+function audSave(a) {
+  try {
+    if (a.length > 6000) { var n = a.length - 6000; a = a.filter(function (x) { if (n > 0 && ACT[x.a]) { n--; return false; } return true; }); if (a.length > 6000) a = a.slice(-6000); }
+    localStorage.setItem(AUD_K, JSON.stringify(a));
+  } catch (e) {}
+}
 function audRow(ev) { return { id: "aud|" + ev.id, sheet: "_aud", titulo: ev.n || "", data: ev, created_at: ev.t0 || ev.t, updated_at: ev.t, updated_by: ev.u || "", deleted: false }; }
 function audPush(ev, a) {
   a = a || audAll();
@@ -2643,6 +2664,7 @@ function audPush(ev, a) {
 function audApply(w) {
   var ev = w.data || {};
   if (!ev.id) return;
+  if (ACT[ev.a] && !isBoss() && ev.u !== (ME && ME.n)) return;
   var a = audAll(), i = a.findIndex(function (x) { return x.id === ev.id; });
   if (w.deleted) { if (i >= 0) { a.splice(i, 1); audSave(a); } return; }
   if (i >= 0 && String(a[i].t) >= String(ev.t)) return;
@@ -2716,6 +2738,26 @@ function audLog(act, k, rid, title, diff, extra) {
     audPush(ev, a);
   } catch (e) {}
 }
+function devLbl() {
+  var u = navigator.userAgent || "";
+  return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Windows/.test(u) ? "PC Windows" : /Mac/.test(u) ? "Mac" : /Linux/.test(u) ? "Linux" : "Otro";
+}
+var ACT_N = { inicio: "Inicio", resultados: "Resultados", rotura: "Hoja de rotura", checklist: "Checklist", buscar: "Buscador", informe: "Informe", auditoria: "Calidad y auditoría", papelera: "Papelera", juegos: "Descanso" };
+function actName(k) { return ACT_N[k] || (SH[k] ? SH[k].n : k); }
+function actLog(a, k, title, extra) {
+  try {
+    if (!ME || !ME.n) return;
+    extra = extra || {};
+    var all = audAll(), now = new Date().toISOString(), lim = a === "ver" ? 5 * 60000 : a === "ingreso" && extra.m === "app" ? 30 * 60000 : 0, ev;
+    if (lim) for (var i = all.length - 1; i >= 0 && i > all.length - 80; i--) {
+      var x = all[i];
+      if (x.a === a && x.u === ME.n && (x.k || "") === (k || "") && (x.r || "") === (extra.r || "") && (x.m || "") === (extra.m || "") && Date.now() - new Date(x.t) < lim) { x.t = now; x.c = (x.c || 1) + 1; audPush(x, all); return; }
+    }
+    ev = { id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: now, t0: now, u: ME.n, a: a, k: k || "", r: extra.r || "", n: title || "", d: [], c: 1, dv: devLbl() };
+    if (extra.m) ev.m = extra.m;
+    audPush(ev, all);
+  } catch (e) {}
+}
 (function () {
   var c0 = store.create, u0 = store.update, r0 = store.remove;
   store.create = function (k, t, d) { var r = c0(k, t, d); if (r && r.id !== "ro") audLog("crear", k, r.id, t, audDiff(k, null, d)); return r; };
@@ -2737,7 +2779,7 @@ function avFoto() {
   u.addEventListener("input", upd); u.addEventListener("change", upd); upd();
 })();
 /* ---- aviso de versión nueva ---- */
-var APP_VER = "2026-12-29 11:56";
+var APP_VER = "2026-12-29 12:05";
 function verBanner(newV) {
   if ($("verBn")) return;
   var d = document.createElement("div"); d.id = "verBn";
@@ -2861,7 +2903,7 @@ function formRev(k) {
   audAll().forEach(function (e) { if (e.a === "revisión" && e.k === k && (!ev || String(e.t) > String(ev.t))) { ev = e; r = e.rv || r; } });
   return { rev: r, ev: ev };
 }
-var AU = { tab: "hist", u: "", k: "", a: "", days: "30" };
+var AU = { tab: "hist", u: "", k: "", a: "", days: "30", ua: "", ta: "", dd: "7" };
 function qaRows() {
   var out = [], keys = genKeys().concat(["temperatura"]);
   keys.forEach(function (k) {
@@ -3006,13 +3048,15 @@ function papeleraPage() {
   M.querySelectorAll("[data-trp]").forEach(function (b) { b.onclick = function () { if (confirm("¿Borrar para siempre? Esto ya no se puede deshacer.")) { trPurge(b.dataset.trp); papeleraPage(); } }; });
 }
 function auditoriaPage() {
-  var M = $("main"), ev = audAll().slice().sort(function (a, b) { return String(b.t).localeCompare(String(a.t)); });
+  var boss = isBoss();
+  if (AU.tab === "act" && !boss) AU.tab = "hist";
+  var M = $("main"), ev = audAll().filter(function (e) { return !ACT[e.a]; }).sort(function (a, b) { return String(b.t).localeCompare(String(a.t)); });
   var users = {}, sheets = {};
   ev.forEach(function (e) { users[e.u] = 1; sheets[e.k] = 1; });
   function tabBtn(t, l) { return '<button data-at="' + t + '" aria-pressed="' + (AU.tab === t) + '">' + l + "</button>"; }
   var h = '<div class="hd no-print"><div><h1>Calidad y auditoría</h1><small>Quién cargó o cambió cada dato, control de formularios y copia completa en Excel</small></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="a" id="auXl">⬇ Descargar todo en Excel</button><button class="o" id="auPr">🖨 Imprimir</button><button class="o" id="auTr">🗑 Papelera (' + trAll().length + ')</button></div></div>' +
-    '<div class="seg no-print" style="margin:10px 0">' + tabBtn("hist", "Historial de cambios") + tabBtn("calidad", "Pendientes de calidad") + tabBtn("forms", "Control de formularios") + "</div>";
+    '<div class="seg no-print" style="margin:10px 0">' + tabBtn("hist", "Historial de cambios") + (boss ? tabBtn("act", "👁 Actividad de usuarios") : "") + tabBtn("calidad", "Pendientes de calidad") + tabBtn("forms", "Control de formularios") + "</div>";
   if (AU.tab === "hist") {
     var lim = AU.days === "todo" ? 0 : Date.now() - (+AU.days) * 864e5;
     var L = ev.filter(function (e) { return (!AU.u || e.u === AU.u) && (!AU.k || e.k === AU.k) && (!AU.a || e.a === AU.a) && (!lim || new Date(e.t) >= lim); });
@@ -3029,6 +3073,51 @@ function auditoriaPage() {
         var cam = e.a === "revisión" ? esc(e.m || "") : (e.d && e.d.length ? '<details><summary>' + (e.c || e.d.length) + " campo" + ((e.c || e.d.length) > 1 ? "s" : "") + "</summary>" + e.d.map(function (z) { return "<div><b>" + esc(z.p) + ":</b> " + (z.o ? "<s>" + esc(z.o) + "</s> " : "") + "→ " + esc(z.n || "(vacío)") + "</div>"; }).join("") + "</details>" : "");
         return "<tr><td>" + audTimeStr(e.t) + "</td><td>" + esc(e.u) + "</td><td>" + who + "</td><td>" + esc(audName(e.k)) + "</td><td>" + (ex && e.a !== "borrar" ? '<a href="#' + e.k + "/" + esc(e.r) + '">' + esc(e.n || "ver") + "</a>" : esc(e.n || "")) + "</td><td>" + cam + "</td></tr>";
       }).join("") + "</tbody></table></div>" + (L.length > 300 ? '<small class="mut">Se muestran los últimos 300 de ' + L.length + ". El Excel trae todo.</small>" : "");
+    h += "</div>";
+  } else if (AU.tab === "act") {
+    var A = audAll().filter(function (e) { return ACT[e.a]; }).sort(function (a, b) { return String(b.t).localeCompare(String(a.t)); }), us = {}, sm = {}, now0 = Date.now();
+    A.forEach(function (e) {
+      us[e.u] = 1;
+      var q = sm[e.u] = sm[e.u] || { u: e.u, last: "", login: "", dv: "", hoy: 0, pl: 0 };
+      if (String(e.t) > q.last) { q.last = e.t; q.dv = e.dv || q.dv; }
+      if (e.a === "ingreso" && String(e.t) > q.login) q.login = e.t;
+      if (e.a === "ver" && SH[e.k] && e.r && new Date(e.t).toDateString() === new Date(now0).toDateString()) q.pl++;
+      if (new Date(e.t).toDateString() === new Date(now0).toDateString()) q.hoy++;
+    });
+    var dl = AU.dd === "todo" ? 0 : now0 - (+AU.dd || 7) * 864e5;
+    var LA = A.filter(function (e) {
+      return (!AU.ua || e.u === AU.ua) && (!dl || new Date(e.t) >= dl) &&
+        (!AU.ta || (AU.ta === "ing" ? (e.a === "ingreso" || e.a === "salio") : AU.ta === "pl" ? (e.a === "ver" && !!SH[e.k]) : (e.a === "ver" && !SH[e.k])));
+    });
+    function sel2(id, cur, opts, all) { return '<select data-af="' + id + '"><option value="">' + all + "</option>" + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (cur === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"; }
+    function que(e) {
+      var x = e.c > 1 ? ' <small>(' + e.c + " veces)</small>" : "";
+      if (e.a === "ingreso") return e.m === "app" ? "📲 Abrió la app" : "🔑 Inició sesión";
+      if (e.a === "salio") return "🚪 Cerró sesión";
+      if (SH[e.k]) {
+        if (e.r) { var ex = e.r !== "nuevo" && store.get(e.r); return "📝 Abrió " + (ex ? '<a href="#' + e.k + "/" + esc(e.r) + '">' + esc(e.n || "registro") + "</a>" : esc(e.n || "registro")) + " · <b>" + esc(actName(e.k)) + "</b>" + x; }
+        return "📂 Entró a la lista de <b>" + esc(actName(e.k)) + "</b>" + x;
+      }
+      return "👀 Revisó <b>" + esc(actName(e.k)) + "</b>" + x;
+    }
+    h += '<div class="pn act"><b>Quién entró y qué hizo</b><p class="mut" style="margin:4px 0 10px">Solo lo ven Leandro y Elias. Anota los ingresos, las salidas y cada planilla o pantalla que se abre, con fecha y hora.</p>';
+    if (!A.length) h += '<p class="mut">Todavía no hay actividad registrada. Desde ahora cada ingreso y cada planilla que se abra queda anotado.</p>';
+    else {
+      h += '<div class="wt"><table class="rt"><thead><tr><th>Usuario</th><th>Último ingreso</th><th>Última actividad</th><th>Dispositivo</th><th>Acciones hoy</th><th>Planillas abiertas hoy</th></tr></thead><tbody>' +
+        Object.keys(sm).sort(function (a, b) { return String(sm[b].last).localeCompare(String(sm[a].last)); }).map(function (u) {
+          var q = sm[u];
+          return "<tr><td><b>" + esc(q.u) + "</b></td><td>" + (q.login ? audTimeStr(q.login) : "–") + "</td><td>" + audTimeStr(q.last) + "</td><td>" + esc(q.dv || "–") + "</td><td>" + q.hoy + "</td><td>" + q.pl + "</td></tr>";
+        }).join("") + "</tbody></table></div>";
+      h += '<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 10px">' +
+        sel2("ua", AU.ua, Object.keys(us).sort().map(function (u) { return [u, u]; }), "Todos los usuarios") +
+        sel2("ta", AU.ta, [["ing", "Ingresos y salidas"], ["pl", "Planillas abiertas"], ["sec", "Otras pantallas"]], "Todo lo que hacen") +
+        sel2("dd", AU.dd, [["1", "Hoy"], ["7", "Últimos 7 días"], ["30", "Últimos 30 días"], ["todo", "Todo"]], "").replace('<option value=""></option>', "") + "</div>";
+      if (!LA.length) h += '<p class="mut">No hay actividad con este filtro.</p>';
+      else h += '<div class="wt"><table class="rt"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Qué hizo</th><th>Dispositivo</th></tr></thead><tbody>' +
+        LA.slice(0, 400).map(function (e) { return "<tr><td>" + audTimeStr(e.t) + "</td><td>" + esc(e.u) + "</td><td>" + que(e) + "</td><td>" + esc(e.dv || "") + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+        (LA.length > 400 ? '<small class="mut">Se muestran las últimas 400 de ' + LA.length + ". El Excel trae todo.</small>" : "");
+      h += '<small class="mut">Cuando alguien abre la misma planilla varias veces seguidas se anota una sola vez con la última hora y la cantidad de veces.</small>';
+    }
     h += "</div>";
   } else if (AU.tab === "calidad") {
     var Q = qaRows(), tn = 0, ts = 0, ta = 0;
@@ -3217,10 +3306,17 @@ function xlsxAll() {
     });
   });
   if (ix.length > 1) sheets.push({ name: "Índice de forma · detalle", rows: ix });
-  var au = audAll().slice().sort(function (a, b) { return String(a.t).localeCompare(String(b.t)); }).map(function (e) { return [audTimeStr(e.t), e.u, e.a, audName(e.k), e.n, e.a === "revisión" ? "Rev " + (e.rv || "") + ": " + (e.m || "") : (e.d || []).map(function (z) { return z.p + ": " + (z.o ? z.o + " → " : "") + (z.n || "(vacío)"); }).join(" | ")]; });
+  var au = audAll().filter(function (e) { return !ACT[e.a]; }).sort(function (a, b) { return String(a.t).localeCompare(String(b.t)); }).map(function (e) { return [audTimeStr(e.t), e.u, e.a, audName(e.k), e.n, e.a === "revisión" ? "Rev " + (e.rv || "") + ": " + (e.m || "") : (e.d || []).map(function (z) { return z.p + ": " + (z.o ? z.o + " → " : "") + (z.n || "(vacío)"); }).join(" | ")]; });
   au.unshift(["Fecha y hora", "Usuario", "Acción", "Ensayo", "Registro", "Cambios"]);
   sheets.unshift({ name: "Resumen", rows: res });
   sheets.push({ name: "Auditoría", rows: au });
+  if (isBoss()) {
+    var ac = audAll().filter(function (e) { return ACT[e.a]; }).sort(function (a, b) { return String(a.t).localeCompare(String(b.t)); }).map(function (e) {
+      return [audTimeStr(e.t), e.u, e.a === "ingreso" ? (e.m === "app" ? "Abrió la app" : "Inició sesión") : e.a === "salio" ? "Cerró sesión" : SH[e.k] ? (e.r ? "Abrió registro" : "Entró a la lista") : "Revisó pantalla", actName(e.k), e.n || "", e.c || 1, e.dv || ""];
+    });
+    ac.unshift(["Fecha y hora", "Usuario", "Acción", "Ensayo o pantalla", "Registro", "Veces", "Dispositivo"]);
+    sheets.push({ name: "Actividad", rows: ac });
+  }
   var blob = xlsxBuild(sheets), a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "GS-Lab-todo-" + dmy(new Date()).replace(/\//g, "-") + ".xlsx";
@@ -3696,6 +3792,12 @@ function route() {
   var p = location.hash.slice(1).split("/");
   sh = SH[p[0]] || p[0] === "resultados" || p[0] === "rotura" || p[0] === "checklist" || p[0] === "buscar" || p[0] === "informe" || p[0] === "auditoria" || p[0] === "papelera" || p[0] === "juegos" ? p[0] : null;
   rid = SH[p[0]] && p[1] ? p[1] : null;
+  try {
+    if (ME && ME.n && !document.body.classList.contains("locked")) {
+      var ar = rid ? store.get(rid) : null;
+      actLog("ver", sh || "inicio", rid ? (rid === "nuevo" ? "Registro nuevo" : ar ? ar.titulo || "" : "") : "", rid ? { r: rid } : null);
+    }
+  } catch (e) {}
   if (sh && SH[sh] && SH[sh].libro && !rid) {
     var lr = libroRec(sh);
     if (lr) { location.replace(location.pathname + location.search + "#" + sh + "/" + lr.id); return; }
@@ -6259,6 +6361,34 @@ var USERS = [
   { h: "f93da60c6d6f8a94bd950e95e5185dd96ce075c6059efdc4803ca14ae3b88836", n: "Elias", g: "m" }, /* usuario: elias */
 ];
 var ME = { n: "", g: "" };
+var KN_K = "gs_known";
+function knGet() { try { return JSON.parse(localStorage.getItem(KN_K)) || []; } catch (e) { return []; } }
+function knSave(a) { try { localStorage.setItem(KN_K, JSON.stringify(a.slice(0, 8))); } catch (e) {} }
+function knAdd(u, n) {
+  u = String(u || "").trim().toLowerCase();
+  if (!u) return;
+  var a = knGet().filter(function (x) { return x.u !== u; });
+  a.unshift({ u: u, n: n || capName(u.split("@")[0]), t: Date.now() });
+  knSave(a);
+}
+function knDraw() {
+  var box = $("gKn"), a = knGet();
+  if (!box) return;
+  if (!a.length) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = "<small>Entraron en este dispositivo · tocá tu nombre</small><div class=\"kl\">" + a.map(function (x) {
+    var f = ""; try { f = fotoDe(x.u.split("@")[0]) || fotoDe(x.n); } catch (e) {}
+    return '<button type="button" class="gk' + ($("gU").value.trim().toLowerCase() === x.u ? " on" : "") + '" data-ku="' + esc(x.u) + '"><i' + (f ? ' style="background-image:url(' + f + ')"' : "") + ">" + (f ? "" : esc((x.n || "?").charAt(0).toUpperCase())) + "</i><b>" + esc(x.n) + '</b><u data-kx="' + esc(x.u) + '" title="Sacar de la lista">✕</u></button>';
+  }).join("") + "</div>";
+  box.querySelectorAll("[data-ku]").forEach(function (b) {
+    b.onclick = function (ev) {
+      var t = ev.target;
+      if (t && t.getAttribute && t.getAttribute("data-kx")) { knSave(knGet().filter(function (x) { return x.u !== t.getAttribute("data-kx"); })); knDraw(); return; }
+      $("gU").value = b.getAttribute("data-ku"); try { $("gU").dispatchEvent(new Event("input")); $("gU").dispatchEvent(new Event("change")); } catch (e2) {}
+      knDraw(); $("gP").focus();
+    };
+  });
+}
 function sha(s) {
   return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) {
     return Array.from(new Uint8Array(b))
@@ -6607,9 +6737,13 @@ if (CLOUD) {
     setMe({ n: pp.name || capName(CS.email.split("@")[0]), g: pp.gender || "" }, "");
     applyRole();
     unlock(false);
+    try { knAdd(CS.email.split("@")[0], ME.n); } catch (e) {}
+    actLog("ingreso", "", "Abrió la app", { m: "app" });
     cProfile("").then(function () { cFlush(); cPull(false); });
   }
 }
+(function () { var k = knGet(); if (k.length && !$("gU").value) $("gU").value = k[0].u; knDraw(); })();
+$("gU").addEventListener("input", function () { knDraw(); });
 $("gGo").onclick = async function () {
   $("gErr").textContent = "";
   if (CLOUD) {
@@ -6621,9 +6755,11 @@ $("gGo").onclick = async function () {
       return;
     }
     $("gP").value = "";
+    try { knAdd($("gU").value.trim().split("@")[0], ME.n); } catch (e) {}
     cMigrate();
     await cPull(true);
     unlock(true);
+    actLog("ingreso", "", "Inició sesión", { m: "login" });
     cFlush();
     return;
   }
@@ -6640,7 +6776,9 @@ $("gGo").onclick = async function () {
     } catch (e) {}
     setMe(u, typed);
     $("gP").value = "";
+    try { knAdd(typed, ME.n); } catch (e) {}
     unlock(true);
+    actLog("ingreso", "", "Inició sesión", { m: "login" });
   } else {
     await new Promise(function (r) {
       setTimeout(r, 700);
@@ -6656,12 +6794,14 @@ $("cl").onclick = cSyncNow;
 $("bOut").onclick = function () {
   if (CLOUD) {
     if (CQ.length && !confirm("Hay " + CQ.length + " cambios que todavía no se subieron a la nube. Si salís ahora se pierden. ¿Salir igual?")) return;
+    actLog("salio", "", "Cerró sesión");
     ["gs_sess", "gs_q", "gs_pull", "gs_mig", "gs_recs_v1", "gs_chk_v1", "gs_name", "gs_g"].concat(Object.keys(SH).map(function (k) { return SH[k].key; })).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     location.reload();
     return;
   }
+  actLog("salio", "", "Cerró sesión");
   localStorage.removeItem("gs_gate");
-  $("gU").value = "";
+  $("gU").value = ""; knDraw();
   ME = { n: "", g: "" };
   $("whoAmI").textContent = "";
   $("avA").textContent = "?"; avFoto();
