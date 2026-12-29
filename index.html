@@ -2737,7 +2737,7 @@ function avFoto() {
   u.addEventListener("input", upd); u.addEventListener("change", upd); upd();
 })();
 /* ---- aviso de versión nueva ---- */
-var APP_VER = "2026-12-29 09:43";
+var APP_VER = "2026-12-29 11:56";
 function verBanner(newV) {
   if ($("verBn")) return;
   var d = document.createElement("div"); d.id = "verBn";
@@ -5130,10 +5130,10 @@ function tempRes(r, plain) {
   if (TV.s && +TV.s > nSl) TV.s = "";
   var slotBar = "";
   if (!plain && nSl > 1) {
-    slotBar = '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><small class="mut">Medición del día:</small><button class="chipq" data-tvs="" style="' + (TV.s === "" ? "background:#FF8A00;color:#111;font-weight:700" : "") + '">Todas</button>';
+    slotBar = '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><small class="mut">Medición:</small><button class="chipq" data-tvs="" style="' + (TV.s === "" ? "background:#FF8A00;color:#111;font-weight:700" : "") + '">Todas</button>';
     for (var q = 1; q <= nSl; q++) {
       var hs = slotH[q] || {}, top = Object.keys(hs).sort(function (a, b) { return hs[b] - hs[a]; })[0];
-      slotBar += '<button class="chipq' + (String(TV.s) === String(q) ? " on" : "") + '" data-tvs="' + q + '" style="' + (String(TV.s) === String(q) ? "background:#FF8A00;color:#111;font-weight:700" : "") + '">' + q + ".ª" + (top ? " · " + esc(top) : "") + "</button>";
+      slotBar += '<button class="chipq' + (String(TV.s) === String(q) ? " on" : "") + '" data-tvs="' + q + '" style="' + (String(TV.s) === String(q) ? "background:#FF8A00;color:#111;font-weight:700" : "") + '">' + q + ".ª</button>";
     }
     slotBar += "</div>";
   }
@@ -5143,7 +5143,7 @@ function tempRes(r, plain) {
   if (!plain && mode === "hora" && days.indexOf(TV.d) >= 0) dsel = TV.d;
   if (!plain) {
     h += slotBar;
-    h += '<div class="seg" style="margin:8px 0"><button data-tv="hora" aria-pressed="' + (mode === "hora") + '">Hora a hora</button><button data-tv="dia" aria-pressed="' + (mode === "dia") + '">Por día</button></div>';
+    h += '<div class="seg" style="margin:8px 0"><button data-tv="hora" aria-pressed="' + (mode === "hora") + '">Por medición</button><button data-tv="dia" aria-pressed="' + (mode === "dia") + '">Por día</button></div>';
     if (mode === "hora")
       h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px"><button class="chipq" data-tvd="" style="' + (dsel === "" ? "background:#FF8A00;color:#111;font-weight:700" : "") + '">Todos los días</button>' +
         days.map(function (k) {
@@ -5163,7 +5163,7 @@ function tempRes(r, plain) {
       });
       if (!ser.length) return;
       h += '<div style="font-weight:700;margin:12px 0 2px">' + g[0] + "</div>" +
-        chartSVG(L.map(function (e) { return dsel ? e.h || "s/h" : dm(e.d) + (e.h ? " " + e.h : ""); }), ser, { refs: refs });
+        chartSVG(L.map(function (e) { return dsel ? e.s + ".ª" : dm(e.d) + " · " + e.s + ".ª"; }), ser, { refs: refs });
     });
     NM.forEach(function (n, j) {
       var w = L.map(function (e) { return e.vals[j]; }).filter(function (z) { return z !== null; }), wp = L.map(function (e) { return e.pk[j]; }).filter(function (z) { return z !== null; });
@@ -5173,8 +5173,8 @@ function tempRes(r, plain) {
     h += '<div class="wt"><table><thead><tr><th>' + (dsel ? "Resumen del día" : "Serie") + " (°C)</th><th>Mediciones</th><th>Mín</th><th>Prom</th><th>Máx</th></tr></thead><tbody>" + st + "</tbody></table></div>";
     if (dsel) {
       var used = NM.map(function (n, j) { return j; }).filter(function (j) { return L.some(function (e) { return e.vals[j] !== null; }); });
-      h += '<div class="wt" style="margin-top:10px"><table><thead><tr><th>Hora</th>' + used.map(function (j) { return "<th>" + NM[j] + "</th>"; }).join("") + "</tr></thead><tbody>" +
-        L.map(function (e) { return "<tr><td>" + esc(e.h || "s/h") + "</td>" + used.map(function (j) { var v = e.vals[j]; return '<td style="' + (lim !== null && v !== null && v > lim && j < 4 ? "background:#fde4e4;color:#c62828;font-weight:700" : "") + '">' + (v === null ? "" : F(v)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+      h += '<div class="wt" style="margin-top:10px"><table><thead><tr><th>Medición</th>' + used.map(function (j) { return "<th>" + NM[j] + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        L.map(function (e) { return "<tr><td><b>" + e.s + ".ª</b></td>" + used.map(function (j) { var v = e.vals[j]; return '<td style="' + (lim !== null && v !== null && v > lim && j < 4 ? "background:#fde4e4;color:#c62828;font-weight:700" : "") + '">' + (v === null ? "" : F(v)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
     }
   } else {
     var D2 = days.map(function (k) {
