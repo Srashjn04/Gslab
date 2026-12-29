@@ -2779,7 +2779,7 @@ function avFoto() {
   u.addEventListener("input", upd); u.addEventListener("change", upd); upd();
 })();
 /* ---- aviso de versión nueva ---- */
-var APP_VER = "2026-12-29 12:05";
+var APP_VER = "2026-12-29 13:31";
 function verBanner(newV) {
   if ($("verBn")) return;
   var d = document.createElement("div"); d.id = "verBn";
@@ -4637,11 +4637,11 @@ function regRes(k, r) {
 }
 var RS = { hide: true };
 var SHSKIP = /^(width|height|inline-size|block-size|min-width|min-height|max-width|max-height|min-inline-size|min-block-size|max-inline-size|max-block-size|perspective-origin|transform-origin|overflow|overflow-x|overflow-y|overflow-block|overflow-inline)$/;
-function shotCss(a, b) { var cs = getComputedStyle(a), i, p; for (i = 0; i < cs.length; i++) { p = cs[i]; if (!SHSKIP.test(p)) b.style.setProperty(p, cs.getPropertyValue(p)); } if (a.tagName === "svg" || a.tagName === "SVG") { b.style.width = "100%"; b.style.height = "auto"; } if (a.tagName === "TABLE") b.style.width = "100%"; if (a.tagName === "I" || cs.display === "inline-block") { b.style.width = cs.width; b.style.height = cs.height; } }
+function shotCss(a, b) { var cs = getComputedStyle(a), i, p; for (i = 0; i < cs.length; i++) { p = cs[i]; if (!SHSKIP.test(p)) b.style.setProperty(p, cs.getPropertyValue(p)); } if (a.tagName === "svg" || a.tagName === "SVG") { b.style.width = "100%"; b.style.height = "auto"; } if (a.tagName === "TABLE") b.style.width = "100%"; if (a.tagName === "I" || a.tagName === "IMG" || cs.display === "inline-block") { b.style.width = cs.width; b.style.height = cs.height; } }
 function shotWalk(a, b) { if (a.nodeType !== 1) return; shotCss(a, b); for (var i = 0; i < a.children.length; i++) shotWalk(a.children[i], b.children[i]); }
-function shotMake(node, title, whole, inc) {
+function shotMake(node, title, whole, inc, asCv) {
   var r = rangeP(), cl = node.cloneNode(true), W = Math.max(680, Math.min(Math.round(node.getBoundingClientRect().width), 900)), flt = [], box, w, H, sc, d = new Date();
-  [].forEach.call(node.querySelectorAll(".chipq.on,[aria-pressed=true]"), function (c) { var t = c.textContent.trim(); if (t && !/^(Todas|Todos|Hora a hora|Por día|Semana|Mes|Año|Sem\.|Ocultar|Mostrar)/.test(t) && !c.hasAttribute("data-pm") && !c.hasAttribute("data-pw")) flt.push(t); });
+  [].forEach.call(node.querySelectorAll(".chipq.on,[aria-pressed=true]"), function (c) { var t = c.textContent.trim(); if (t && !/^(Todas|Todos|Hora a hora|Por medición|Por día|Semana|Mes|Año|Sem\.|Ocultar|Mostrar)/.test(t) && !c.hasAttribute("data-pm") && !c.hasAttribute("data-pw")) flt.push(t); });
   [].forEach.call(node.querySelectorAll("select"), function (c) { if (c.selectedIndex >= 0) flt.push(c.options[c.selectedIndex].text); });
   var dts = [].slice.call(node.querySelectorAll("details")), dst = dts.map(function (z) { return z.open; });
   if (inc) dts.forEach(function (z) { z.open = true; });
@@ -4671,23 +4671,68 @@ function shotMake(node, title, whole, inc) {
     im.onload = function () {
       var cv = document.createElement("canvas"); cv.width = Math.round(W * sc); cv.height = Math.round(H * sc);
       var cx = cv.getContext("2d"); cx.fillStyle = "#f4f4f4"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+      if (asCv) return ok(cv);
       try { cv.toBlob(function (b) { b ? ok(b) : no(new Error("blob")); }, "image/png"); } catch (e) { no(e); }
     };
     im.onerror = function () { no(new Error("img")); };
     im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   });
 }
+/* ---- PDF real (páginas A4) armado en el celular, sin internet ---- */
+function pdfFromCanvas(cv) {
+  var PW = 595, PH = 842, MG = 20, cw = PW - 2 * MG, ch = PH - 2 * MG, sl = Math.floor(cv.width * ch / cw), n = Math.max(1, Math.ceil(cv.height / sl)), jobs = [], i;
+  function job(y) {
+    return new Promise(function (ok, no) {
+      var h = Math.min(sl, cv.height - y), c = document.createElement("canvas"), x = c.getContext("2d");
+      c.width = cv.width; c.height = h; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, h); x.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+      c.toBlob(function (b) { if (!b) return no(new Error("jpg")); (b.arrayBuffer ? b.arrayBuffer() : new Promise(function (r) { var fr = new FileReader(); fr.onload = function () { r(fr.result); }; fr.readAsArrayBuffer(b); })).then(function (ab) { ok({ w: c.width, h: h, d: new Uint8Array(ab) }); }, no); }, "image/jpeg", 0.92);
+    });
+  }
+  for (i = 0; i < n; i++) jobs.push(job(i * sl));
+  return Promise.all(jobs).then(function (pg) {
+    var parts = [], off = 0, xr = [], kids = [];
+    function enc(t) { var u = new Uint8Array(t.length), k; for (k = 0; k < t.length; k++) u[k] = t.charCodeAt(k) & 255; return u; }
+    function add(x) { var b = typeof x === "string" ? enc(x) : x; parts.push(b); off += b.length; }
+    function obj(num, head, data) { xr[num] = off; add(num + " 0 obj\n" + head + (data ? "\nstream\n" : "\n")); if (data) { add(data); add("\nendstream\n"); } add("endobj\n"); }
+    add("%PDF-1.4\n");
+    pg.forEach(function (q, j) { kids.push((3 + 3 * j) + " 0 R"); });
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + pg.length + " >>");
+    pg.forEach(function (q, j) {
+      var hh = cw * q.h / q.w, cs = "q " + cw + " 0 0 " + hh.toFixed(2) + " " + MG + " " + (PH - MG - hh).toFixed(2) + " cm /Im0 Do Q";
+      obj(3 + 3 * j, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PW + " " + PH + "] /Resources << /XObject << /Im0 " + (5 + 3 * j) + " 0 R >> >> /Contents " + (4 + 3 * j) + " 0 R >>");
+      obj(4 + 3 * j, "<< /Length " + cs.length + " >>", enc(cs));
+      obj(5 + 3 * j, "<< /Type /XObject /Subtype /Image /Width " + q.w + " /Height " + q.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + q.d.length + " >>", q.d);
+    });
+    var tot = 3 + 3 * pg.length, xo = off, t = "xref\n0 " + tot + "\n0000000000 65535 f \n", k2;
+    for (k2 = 1; k2 < tot; k2++) t += ("0000000000" + xr[k2]).slice(-10) + " 00000 n \n";
+    add(t + "trailer\n<< /Size " + tot + " /Root 1 0 R >>\nstartxref\n" + xo + "\n%%EOF");
+    return new Blob(parts, { type: "application/pdf" });
+  });
+}
+function pdfOut(blob, title) {
+  var name = (title || "Informe").replace(/[^A-Za-z0-9ÁÉÍÓÚáéíóúñÑ _-]/g, "").trim().replace(/\s+/g, "-") + ".pdf", file = null;
+  try { file = new File([blob], name, { type: "application/pdf" }); } catch (e) {}
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: title || "Informe" }).catch(function () {});
+  else { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); msg("PDF descargado ✓"); }
+}
+function pdfGo(node, title, inc, btn) {
+  var o = btn && btn.textContent;
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ Armando PDF…"; }
+  return shotMake(node, title, false, inc, true).then(pdfFromCanvas).then(function (b) { pdfOut(b, title); }, function () { msg("No se pudo generar el PDF en este dispositivo."); }).then(function () { if (btn) { btn.disabled = false; btn.textContent = o; } });
+}
 function shotShow(blob, title, regen) {
   var dlg = $("dShot"), url = URL.createObjectURL(blob), name = (title || "resultado").replace(/[^A-Za-z0-9ÁÉÍÓÚáéíóúñÑ _-]/g, "").trim().replace(/\s+/g, "-") + ".png", file;
   if (!dlg) {
     dlg = document.createElement("dialog"); dlg.id = "dShot";
-    dlg.innerHTML = '<h3>Foto para compartir</h3><div style="max-height:70vh;overflow:auto;border:1px solid var(--bd);border-radius:10px;margin:8px 0"><img id="shI" style="width:100%;display:block" alt="Vista previa"></div><label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="shR" checked> Incluir el registro completo (todas las filas)</label><div class="row"><button class="o" id="shC">Cerrar</button><button class="o" id="shD">Descargar</button><button id="shS">Compartir</button></div>';
+    dlg.innerHTML = '<h3>Foto para compartir</h3><div style="max-height:70vh;overflow:auto;border:1px solid var(--bd);border-radius:10px;margin:8px 0"><img id="shI" style="width:100%;display:block" alt="Vista previa"></div><label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="shR" checked> Incluir el registro completo (todas las filas)</label><div class="row"><button class="o" id="shC">Cerrar</button><button class="o" id="shD">Descargar</button><button class="o" id="shP">📄 PDF</button><button id="shS">Compartir</button></div>';
     document.body.appendChild(dlg);
     $("shC").onclick = function () { dlg.close(); };
   }
   $("shI").src = url;
   $("shR").onchange = function () { var c = this; c.disabled = true; regen(c.checked).then(function (b) { shotShow(b, title, regen); c.checked = !!c.checked; }, function () { msg("No se pudo generar la imagen."); }).then(function () { c.disabled = false; }); };
   try { file = new File([blob], name, { type: "image/png" }); } catch (e) { file = null; }
+  $("shP").onclick = function () { if (dlg._node) pdfGo(dlg._node, title, $("shR").checked, $("shP")); };
   $("shD").onclick = function () { var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
   $("shS").onclick = function () {
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: title || "Resultados" }).catch(function () {});
@@ -4699,7 +4744,7 @@ function shotGo(node, title, btn) {
   var o = btn && btn.textContent;
   if (btn) { btn.disabled = true; btn.textContent = "⏳"; }
   var regen = function (inc) { return shotMake(node, title, false, inc); };
-  regen(true).then(function (b) { shotShow(b, title, regen); $("shR").checked = true; }, function () { msg("No se pudo generar la imagen en este dispositivo."); }).then(function () { if (btn) { btn.disabled = false; btn.textContent = o; } });
+  regen(true).then(function (b) { shotShow(b, title, regen); $("dShot")._node = node; $("shR").checked = true; }, function () { msg("No se pudo generar la imagen en este dispositivo."); }).then(function () { if (btn) { btn.disabled = false; btn.textContent = o; } });
 }
 function drawRes(host, keys) {
   var r = rangeP();
@@ -5678,7 +5723,7 @@ function repSummary(r) {
 }
 function informePage() {
   var M = $("main");
-  M.innerHTML = '<div class="hd no-print"><div><h1>Informe de laboratorio</h1><small>Elegí semana, mes o año y tocá Imprimir / PDF</small></div><span>' + (iaOn() ? '<button class="o" id="iIa">🧠 Resumen con IA</button> ' : "") + '<button class="a" id="iPr">🖨 Imprimir / PDF</button></span></div>' +
+  M.innerHTML = '<div class="hd no-print"><div><h1>Informe de laboratorio</h1><small>Elegí semana, mes o año y tocá Descargar PDF</small></div><span>' + (iaOn() ? '<button class="o" id="iIa">🧠 Resumen con IA</button> ' : "") + '<button class="a" id="iPdf">📄 Descargar PDF</button> <button class="o" id="iPr">🖨 Imprimir</button></span></div>' +
     '<div class="rep"><div class="rep-h"><img alt="GS Concretos"><div><b>GS Concretos · Laboratorio</b><br><span>Informe de ensayos</span></div><div class="rep-m"><b id="iPer"></b><br>Generado el ' + dmy(new Date()) + " " + pad(new Date().getHours()) + ":" + pad(new Date().getMinutes()) + (ME.n ? " por " + esc(ME.n) : "") + '</div></div>' +
     '<div id="isum"></div><div id="irh"></div>' +
     '<div class="pn"><b>Observaciones</b><div id="iObs" class="obs" contenteditable="true" data-ph="Tocá acá para escribir observaciones del período (se guardan en este dispositivo)"></div></div>' +
@@ -5694,6 +5739,7 @@ function informePage() {
   };
   $("iObs").oninput = function () { try { localStorage.setItem(this.dataset.k, this.textContent); } catch (e) {} };
   $("iPr").onclick = function () { window.print(); };
+  $("iPdf").onclick = function () { pdfGo(M.querySelector(".rep"), "Informe " + rangeP().l, false, $("iPdf")); };
   if ($("iIa")) $("iIa").onclick = iaResumen;
   drawRes(host, ["fino", "grueso", "temperatura", "densidad", "paston"].concat(genKeys()));
 }
