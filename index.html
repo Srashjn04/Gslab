@@ -742,6 +742,7 @@ dialog select {
 .jg-mem button.up{background:var(--card)}.jg-mem button.ok{background:var(--okbg)}.jg-h{margin:10px 0;padding-left:18px}
 .jg-tr{max-width:460px;margin:0 auto}.jg-tr canvas{display:block;width:100%;border-radius:14px;touch-action:none;cursor:crosshair;background:#1d2733;-webkit-user-select:none;user-select:none}
 .jg-tr .jg-end{text-align:center;padding:14px 6px}.jg-tr .jg-end b.big{font-size:44px;display:block;line-height:1.1}.jg-help{max-width:460px;margin:0 auto;line-height:1.5}.jg-help li{margin:4px 0}
+html,body{touch-action:manipulation}.jg-tr,.jg-tr *,#jgBox{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.jg-tr input,.jg-tr select{-webkit-user-select:text;user-select:text}.jg-tr canvas{touch-action:none}
 .jg-ctl{display:flex;gap:10px;margin:10px auto 0;max-width:460px}.jg-ctl button{flex:1;height:68px;font-size:30px;touch-action:none;-webkit-user-select:none;user-select:none;border-radius:14px}
 .jg-av{display:flex;gap:10px;margin:8px 0}.jg-av button{width:64px;height:64px;padding:0;border-radius:50%;border:3px solid var(--bd);background:#222;overflow:hidden;cursor:pointer}.jg-av button.on{border-color:var(--y)}.jg-av img{width:100%;height:100%;object-fit:cover;display:block}
 .jg-code{font-size:40px;font-weight:800;letter-spacing:8px;text-align:center;margin:8px 0}.jg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.jg-row input{width:110px;font-size:22px;text-transform:uppercase;letter-spacing:4px;text-align:center}
@@ -2789,7 +2790,7 @@ function avFoto() {
   u.addEventListener("input", upd); u.addEventListener("change", upd); upd();
 })();
 /* ---- aviso de versión nueva ---- */
-var APP_VER = "2026-12-30 08:35";
+var APP_VER = "2026-12-30 08:41";
 function verBanner(newV) {
   if ($("verBn")) return;
   var d = document.createElement("div"); d.id = "verBn";
@@ -2938,6 +2939,7 @@ var JG = { g: "menu", lvl: "dificil", two: false };
 function jgSc() { try { return JSON.parse(localStorage.getItem("gs_juegos")) || {}; } catch (e) { return {}; } }
 function jgAdd(k, f) { var s = jgSc(); s[k] = s[k] || { g: 0, e: 0, p: 0 }; f(s[k]); try { localStorage.setItem("gs_juegos", JSON.stringify(s)); } catch (e) {} }
 function jgRow(k) { var s = (jgSc()[k]) || { g: 0, e: 0, p: 0 }; return "Ganaste " + s.g + " · Empates " + s.e + " · Perdiste " + s.p; }
+(function () { var lt = 0; document.addEventListener("touchend", function (e) { var n = Date.now(); if (n - lt < 350 && e.target && e.target.closest && e.target.closest(".jg-tr,#jgBox") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); lt = n; }, { passive: false }); document.addEventListener("gesturestart", function (e) { if (e.target && e.target.closest && e.target.closest(".jg-tr,#jgBox")) e.preventDefault(); }); })();
 function juegosPage() {
   var M = $("main"), games = [["tateti", "❌⭕", "Ta-te-ti", "Contra la compu o entre dos"], ["c4", "🔴🟡", "4 en raya", "Juntá cuatro fichas en línea"], ["mem", "🧪", "Memoria", "Encontrá los pares del laboratorio"], ["num", "🔢", "Adiviná el número", "Del 1 al 100, con pistas"], ["tiro", "🎯", "Tiro al blanco", "Disparale a las probetas que fallan"], ["duelo", "⚔️", "Duelo en el laboratorio", "Dos jugadores, cada uno en su celular"]];
   var h = '<div class="hd no-print"><div><h1>Descanso 🎮</h1><small>Mini juegos para despejarse un rato</small></div>' + (JG.g !== "menu" ? '<div><button class="o" id="jgBack">← Juegos</button></div>' : "") + "</div>";
@@ -3185,14 +3187,15 @@ function rtOpen(name, onmsg, onstat) {
 }
 function duelo(box) {
   var W = 360, H = 480, HP = 5, RT_S = 30, BS = 330, PS = 175, CD = 0.38, PY = { host: H - 52, guest: 52 };
-  var OBS = [[40, 212, 80, 18], [240, 250, 80, 18], [140, 231, 80, 18]], OBI = ["⚖️", "🧪", "🔬"], FRM = null, S = null, rt = null;
+  var OBI = ["⚖️", "🧪", "🔬"], FRM = null, S = null, rt = null;
+  function obsAt(e) { var ax = 60 + 55 * Math.sin(0.9 * e); return [[ax, 212, 80, 18], [280 - ax, 250, 80, 18], [140 + 85 * Math.sin(0.7 * e + 1), 231, 80, 18]]; }
   JG.dav = JG.dav || 0;
   var NM = (typeof ME !== "undefined" && ME && ME.n) ? String(ME.n).charAt(0).toUpperCase() + String(ME.n).slice(1) : "Jugador";
   function code4() { var c = "ABCDEFGHJKMNPQRSTUVWXYZ", r = ""; for (var i = 0; i < 4; i++) r += c.charAt(Math.floor(Math.random() * c.length)); return r; }
   function avPick() { var im = tiroImgs(); return '<div class="jg-av">' + TIRO_PJ.map(function (u, i) { return '<button data-av="' + i + '" class="' + (JG.dav === i ? "on" : "") + '"><img src="' + u + '" alt=""></button>'; }).join("") + "</div>"; }
   function lobby(msg) {
     cleanup();
-    box.innerHTML = '<div class="jg-tr"><p class="jg-msg">⚔️ Duelo en el laboratorio</p><p class="mut">Dos jugadores, cada uno en su celular. Esquivá, usá las mesadas de cobertura y dispará: 5 impactos y se acaba la ronda. Gana el mejor de 3.</p>' + (msg ? '<p style="color:#ff8a80"><b>' + msg + "</b></p>" : "") +
+    box.innerHTML = '<div class="jg-tr"><p class="jg-msg">⚔️ Duelo en el laboratorio</p><p class="mut">Dos jugadores, cada uno en su celular. Esquivá, usá las mesadas móviles de cobertura y dispará: 5 impactos y se acaba la ronda. Gana el mejor de 3.</p>' + (msg ? '<p style="color:#ff8a80"><b>' + msg + "</b></p>" : "") +
       "<p><b>Elegí tu personaje</b></p>" + avPick() +
       '<div class="jg-row"><button id="dCrear">Crear sala</button></div><div class="jg-row"><input id="dCod" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button class="o" id="dUnir">Unirme</button></div>' +
       '<small class="mut">Uno crea la sala y le pasa el código al otro (por WhatsApp, por ejemplo). Los dos tienen que tener la app abierta con internet.</small></div>';
@@ -3264,7 +3267,7 @@ function duelo(box) {
       var g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#2a3a4f"); g.addColorStop(1, "#18212c"); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
       cx.strokeStyle = "rgba(255,255,255,.05)"; cx.lineWidth = 1; for (var i = 0; i < W; i += 40) { cx.beginPath(); cx.moveTo(i, 0); cx.lineTo(i, H); cx.stroke(); } for (i = 0; i < H; i += 40) { cx.beginPath(); cx.moveTo(0, i); cx.lineTo(W, i); cx.stroke(); }
       cx.strokeStyle = "rgba(253,216,53,.25)"; cx.setLineDash([8, 8]); cx.beginPath(); cx.moveTo(0, H / 2); cx.lineTo(W, H / 2); cx.stroke(); cx.setLineDash([]);
-      OBS.forEach(function (o, i) { var r = srect(o); cx.fillStyle = "#566b82"; cx.fillRect(r[0], r[1], r[2], r[3]); cx.fillStyle = "#7f95ad"; cx.fillRect(r[0], r[1], r[2], 4); cx.font = "14px sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(OBI[i], r[0] + r[2] / 2, r[1] + r[3] / 2 + 1); });
+      obsAt(st.phase === "play" ? RT_S - st.t : 0).forEach(function (o, i) { var r = srect(o); cx.fillStyle = "#566b82"; cx.fillRect(r[0], r[1], r[2], r[3]); cx.fillStyle = "#7f95ad"; cx.fillRect(r[0], r[1], r[2], 4); cx.font = "14px sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(OBI[i], r[0] + r[2] / 2, r[1] + r[3] / 2 + 1); });
       st.bl.forEach(function (b) { cx.fillStyle = b.o === 0 ? "#ffd54f" : "#ff7043"; cx.beginPath(); cx.arc(sx(b.x), sy(b.y), 5, 0, 6.3); cx.fill(); });
       var myY = role === "host" ? PY.host : PY.guest, rvY = role === "host" ? PY.guest : PY.host;
       avatar(sx(st.rv.x), sy(rvY), st.rv.av, "#ef5350", st.flashRv); avatar(sx(st.me.x), sy(myY), JG.dav, "#66bb6a", st.flashMe);
@@ -3294,7 +3297,7 @@ function duelo(box) {
         var myY = role === "host" ? PY.host : PY.guest;
         st.bl = st.bl.filter(function (b) {
           b.y += b.vy * dt; if (b.y < -10 || b.y > H + 10) return false;
-          for (var i = 0; i < OBS.length; i++) { var o = OBS[i]; if (b.x >= o[0] && b.x <= o[0] + o[2] && b.y >= o[1] && b.y <= o[1] + o[3]) return false; }
+          var OB = obsAt(RT_S - st.t); for (var i = 0; i < OB.length; i++) { var o = OB[i]; if (b.x >= o[0] && b.x <= o[0] + o[2] && b.y >= o[1] && b.y <= o[1] + o[3]) return false; }
           if (b.o === 1 && st.me.hp > 0) { var ddx = b.x - st.me.x, ddy = b.y - myY; if (ddx * ddx + ddy * ddy <= 22 * 22) { st.me.hp--; st.flashMe = 0.25; rt.send("hit", { hp: st.me.hp }); return false; } }
           return true;
         });
