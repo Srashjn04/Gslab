@@ -2797,7 +2797,7 @@ function avFoto() {
   u.addEventListener("input", upd); u.addEventListener("change", upd); upd();
 })();
 /* ---- aviso de versión nueva ---- */
-var APP_VER = "2026-12-30 12:58";
+var APP_VER = "2026-12-30 13:08";
 function verBanner(newV) {
   if ($("verBn")) return;
   var d = document.createElement("div"); d.id = "verBn";
@@ -3066,7 +3066,7 @@ function tiro(box) {
   var rec = (jgSc().tiro || {}), LV = { facil: 1.0, normal: 1.3, dificil: 1.6 }; JG.tl = JG.tl || "normal"; function bestK() { return rec["b_" + JG.tl] || (JG.tl === "normal" ? rec.best : 0) || 0; }
   function intro(last) {
     box.innerHTML = '<div class="jg-tr"><p class="jg-msg">🎯 Tiro al blanco</p>' + (last ? '<div class="jg-end"><b class="big">' + last.score + ' pts</b>' + (last.nuevo ? '<p><b>🏆 ¡Nuevo récord!</b></p>' : "") + '<p class="mut">Impactos ' + last.hits + ' de ' + last.shots + ' disparos · Precisión ' + (last.shots ? Math.round(last.hits * 100 / last.shots) : 0) + '% · Mejor racha ×' + last.mx + "</p></div>" : "") +
-      '<ul class="jg-help"><li>🔴 <b>Probeta que FALLA</b> (✕): disparale, suma puntos. Las chicas y rápidas dan más.</li><li>🟢 <b>Probeta que CUMPLE</b> (✓): no le tires, resta 15 puntos y corta la racha.</li><li>⭐ <b>Dorada</b>: +50 puntos y 2 segundos extra.</li><li>🧑‍🔧 <b>Los del equipo</b> (foto redonda con borde amarillo): +40 puntos.</li><li>❄️ <b>Hielo</b>: congela todo 3 segundos para que dispares tranquilo.</li><li>🚚 <b>Camión mixer</b>: grande y lento, aguanta 3 impactos y da +100.</li><li>Cada 5 aciertos seguidos sube el multiplicador (hasta ×5). Errar un tiro lo baja.</li></ul>' +
+      '<ul class="jg-help"><li>🔴 <b>Probeta que FALLA</b> (✕): disparale, suma puntos. Las chicas y rápidas dan más.</li><li>🟢 <b>Probeta que CUMPLE</b> (✓): no le tires, resta 15 puntos y corta la racha.</li><li>🏀 Los blancos <b>rebotan</b> en las paredes y entre ellos, así que quedan dando vueltas unos segundos.</li><li>🔥 <b>Racha de 10</b>: modo FRENESÍ, llueven blancos. Cada 5 aciertos seguidos te dan +1 s.</li><li>⭐ <b>Dorada</b>: +50 puntos y 2 segundos extra.</li><li>🧑‍🔧 <b>Los del equipo</b> (foto redonda con borde amarillo): +40 puntos.</li><li>❄️ <b>Hielo</b>: congela todo 3 segundos para que dispares tranquilo.</li><li>🚚 <b>Camión mixer</b>: grande y lento, aguanta 3 impactos y da +100.</li><li>Cada 5 aciertos seguidos sube el multiplicador (hasta ×5). Errar un tiro lo baja.</li></ul>' +
       '<p>Nivel <select id="jgTl"><option value="facil"' + (JG.tl === "facil" ? " selected" : "") + '>Fácil</option><option value="normal"' + (JG.tl === "normal" ? " selected" : "") + '>Normal</option><option value="dificil"' + (JG.tl === "dificil" ? " selected" : "") + '>Difícil</option></select></p>' +
       '<p><button id="jgGo">' + (last ? "Jugar de nuevo" : "Jugar · 45 segundos") + '</button></p><small class="mut">Récord (' + JG.tl + '): ' + bestK() + " pts · Partidas: " + (rec.n || 0) + '</small><p><small class="mut">GS Concretos · Tecnología avanzada en cada metro cúbico</small></p></div>';
     $("jgGo").onclick = play; $("jgTl").onchange = function () { JG.tl = this.value; intro(last); };
@@ -3077,14 +3077,14 @@ function tiro(box) {
     var cw = Math.min(($("jgTc").parentNode.clientWidth) || 360, 460); cv.style.width = cw + "px"; cv.style.height = Math.round(cw * H / W) + "px";
     cv.width = Math.round(cw * dpr); cv.height = Math.round(cw * H / W * dpr);
     var k = cv.width / W;
-    var st = { t: DUR, score: 0, combo: 0, mx: 1, shots: 0, hits: 0, tg: [], fx: [], sp: 0.4, mouse: null, over: false, flash: null, freeze: 0 }, last = 0, dirs = [1, -1, 1, -1];
+    var st = { t: DUR, score: 0, combo: 0, mx: 1, shots: 0, hits: 0, tg: [], fx: [], sp: 0.2, rush: 7, shake: 0, pt: [], mouse: null, over: false, flash: null, freeze: 0 }, last = 0, dirs = [1, -1, 1, -1];
     function mult() { return Math.min(5, 1 + Math.floor(st.combo / 5)); }
     function spawn() {
       var li = Math.floor(Math.random() * LANES.length), dir = dirs[li], roll = Math.random(), type = roll < 0.05 ? "mixer" : roll < 0.10 ? "ice" : roll < 0.16 ? "pj" : roll < 0.23 ? "gold" : roll < 0.47 ? "good" : "bad";
       if (type === "mixer" && st.tg.some(function (q) { return q.type === "mixer"; })) type = "bad";
-      var r = type === "gold" ? 17 : type === "mixer" ? 30 : type === "pj" ? 25 : 20 + Math.random() * 12, prog = Math.min(1, (DUR - st.t) / DUR), v = (55 + Math.random() * 60 + prog * 45) * LV[JG.tl] * (type === "gold" ? 1.5 : type === "mixer" ? 0.55 : type === "pj" ? 1.2 : 1);
+      var r = type === "gold" ? 17 : type === "mixer" ? 30 : type === "pj" ? 25 : 20 + Math.random() * 12, prog = Math.min(1, (DUR - st.t) / DUR), v = (95 + Math.random() * 90 + prog * 110) * LV[JG.tl] * (type === "gold" ? 1.5 : type === "mixer" ? 0.55 : type === "pj" ? 1.2 : 1);
       var pts = type === "gold" ? 50 : type === "pj" ? 40 : type === "ice" ? 10 : type === "mixer" ? 100 : (r < 25 ? 20 : 10) + (v > 130 * LV[JG.tl] ? 5 : 0);
-      st.tg.push({ x: dir > 0 ? -r * 2 : W + r * 2, y: LANES[li], r: r, v: v * dir, type: type, pts: pts, hp: type === "mixer" ? 3 : 1, ph: Math.random() * 6, bob: type === "gold" ? 10 : type === "pj" ? 6 : 0, im: Math.floor(Math.random() * 3) });
+      st.tg.push({ x: dir > 0 ? -r * 2 : W + r * 2, y: LANES[li], r: r, v: v * dir, type: type, pts: pts, hp: type === "mixer" ? 3 : 1, life: 6 + Math.random() * 5, zz: Math.random() < 0.3, ph: Math.random() * 6, bob: type === "gold" ? 10 : type === "pj" ? 6 : 0, im: Math.floor(Math.random() * 3) });
     }
     function pos(e) { var b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * W / b.width, y: (e.clientY - b.top) * H / b.height }; }
     function pop(x, y, txt, col) { st.fx.push({ x: x, y: y, txt: txt, col: col, a: 1 }); }
@@ -3095,7 +3095,8 @@ function tiro(box) {
       for (var i = st.tg.length - 1; i >= 0; i--) { var g = st.tg[i], gy = g.y + Math.sin(g.ph) * g.bob, dx = m.x - g.x, dy = m.y - gy; var rx = g.type === "mixer" ? g.r * 1.9 : g.r * 1.15, ry = g.type === "mixer" ? g.r * 1.1 : g.r * 1.15; if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1) { hit = g; break; } }
       if (!hit) { st.combo = 0; pop(m.x, m.y - 10, "·", "#b0bec5"); return; }
       if (hit.type === "mixer" && --hit.hp > 0) { st.hits++; st.combo++; st.mx = Math.max(st.mx, mult()); pop(hit.x, hit.y - 28, "💥 " + hit.hp + " más", "#ffcc80"); return; }
-      st.tg.splice(st.tg.indexOf(hit), 1);
+      st.tg.splice(st.tg.indexOf(hit), 1); st.shake = Math.max(st.shake, hit.type === "mixer" ? 0.4 : 0.18); for (var pi = 0; pi < 14; pi++) { var an = Math.random() * 6.3, sp2 = 80 + Math.random() * 190; st.pt.push({ x: hit.x, y: hit.y, vx: Math.cos(an) * sp2, vy: Math.sin(an) * sp2 - 40, a: 1, c: hit.type === "good" ? "#69f0ae" : hit.type === "gold" ? "#ffd54f" : hit.type === "ice" ? "#81d4fa" : "#ff5252" }); }
+      if (hit.type !== "good" && st.combo > 0 && (st.combo + 1) % 5 === 0) { st.t = Math.min(DUR + 10, st.t + 1); }
       if (hit.type === "ice") st.freeze = 3;
       if (hit.type === "good") { st.score = Math.max(0, st.score - 15); st.combo = 0; pop(hit.x, hit.y - 18, "−15 · cumple", "#ff8a80"); }
       else { st.hits++; st.combo++; var mu = mult(); st.mx = Math.max(st.mx, mu); var gain = hit.pts * mu; st.score += gain; if (hit.type === "gold") st.t = Math.min(DUR + 10, st.t + 2); pop(hit.x, hit.y - 18, "+" + gain + (hit.type === "gold" ? " ⭐ +2s" : hit.type === "ice" ? " ❄ congelado" : hit.type === "mixer" ? " 🚚 ¡cayó!" : hit.type === "pj" ? " 🙌 ¡del equipo!" : ""), hit.type === "gold" ? "#ffe082" : hit.type === "ice" ? "#b3e5fc" : "#fff"); }
@@ -3133,10 +3134,10 @@ function tiro(box) {
     }
     function draw() {
       var g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#26364a"); g.addColorStop(1, "#141c26");
-      cx.setTransform(k, 0, 0, k, 0, 0); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+      cx.setTransform(k, 0, 0, k, 0, 0); cx.fillStyle = g; cx.fillRect(0, 0, W, H); if (st.shake > 0) cx.translate((Math.random() - .5) * st.shake * 22, (Math.random() - .5) * st.shake * 22); if (st.fr) { cx.fillStyle = "rgba(255,82,82," + (0.07 + 0.05 * Math.sin(Date.now() / 90)) + ")"; cx.fillRect(-10, -10, W + 20, H + 20); }
       cx.strokeStyle = "rgba(255,255,255,.04)"; cx.lineWidth = 1; for (var i = 0; i < W; i += 40) { cx.beginPath(); cx.moveTo(i, 0); cx.lineTo(i, H); cx.stroke(); } for (i = 0; i < H; i += 40) { cx.beginPath(); cx.moveTo(0, i); cx.lineTo(W, i); cx.stroke(); }
       LANES.forEach(function (y) { cx.fillStyle = "#3b4a5c"; cx.fillRect(0, y + 24, W, 6); cx.fillStyle = "#566b82"; cx.fillRect(0, y + 24, W, 2); });
-      st.tg.forEach(probeta);
+      st.tg.forEach(probeta); st.pt.forEach(function (q) { cx.globalAlpha = Math.max(0, q.a); cx.fillStyle = q.c; cx.fillRect(q.x - 2, q.y - 2, 4, 4); cx.globalAlpha = 1; });
       st.fx.forEach(function (f) { cx.globalAlpha = Math.max(0, f.a); cx.fillStyle = f.col; cx.font = "bold 15px sans-serif"; cx.textAlign = "center"; cx.textBaseline = "alphabetic"; cx.fillText(f.txt, f.x, f.y); cx.globalAlpha = 1; });
       if (st.flash && st.flash.a > 0) { cx.globalAlpha = st.flash.a; cx.strokeStyle = "#ffd54f"; cx.lineWidth = 3; cx.beginPath(); cx.arc(st.flash.x, st.flash.y, 8 + (1 - st.flash.a) * 22, 0, 6.3); cx.stroke(); cx.globalAlpha = 1; }
       if (st.mouse) { cx.strokeStyle = "#ffd54f"; cx.lineWidth = 2; cx.beginPath(); cx.arc(st.mouse.x, st.mouse.y, 12, 0, 6.3); cx.moveTo(st.mouse.x - 18, st.mouse.y); cx.lineTo(st.mouse.x + 18, st.mouse.y); cx.moveTo(st.mouse.x, st.mouse.y - 18); cx.lineTo(st.mouse.x, st.mouse.y + 18); cx.stroke(); }
@@ -3145,7 +3146,7 @@ function tiro(box) {
       cx.fillStyle = "#fff"; cx.textBaseline = "alphabetic"; cx.textAlign = "left"; cx.font = "bold 22px sans-serif"; cx.fillText(st.score + " pts", 12, 30);
       cx.textAlign = "right"; cx.font = "bold 15px sans-serif"; cx.fillStyle = mult() > 1 ? "#ffd54f" : "#cfd8dc"; cx.fillText("×" + mult() + (st.combo ? "  racha " + st.combo : ""), W - 12, 24);
       cx.fillStyle = "rgba(255,255,255,.18)"; cx.fillRect(12, 40, W - 24, 6); cx.fillStyle = st.t < 8 ? "#ff5252" : "#ffd54f"; cx.fillRect(12, 40, (W - 24) * Math.max(0, Math.min(1, st.t / DUR)), 6);
-      cx.fillStyle = "#cfd8dc"; cx.font = "12px sans-serif"; cx.textAlign = "right"; cx.fillText(Math.ceil(Math.max(0, st.t)) + " s", W - 12, 36);
+      cx.fillStyle = "#cfd8dc"; cx.font = "12px sans-serif"; cx.textAlign = "right"; cx.fillText(Math.ceil(Math.max(0, st.t)) + " s", W - 12, 36); if (st.fr) { cx.fillStyle = "#ff5252"; cx.font = "bold 16px sans-serif"; cx.textAlign = "center"; cx.fillText("🔥 ¡FRENESÍ! 🔥", W / 2, 24); }
     }
     function end() {
       st.over = true; var nuevo = st.score > bestK(), s = jgSc(); s.tiro = s.tiro || {}; s.tiro.n = (s.tiro.n || 0) + 1; if (nuevo) s.tiro["b_" + JG.tl] = st.score;
@@ -3156,10 +3157,16 @@ function tiro(box) {
       if (!document.body.contains(cv) || st.over) return;
       var dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
       st.t -= dt; st.sp -= dt;
-      if (st.sp <= 0) { spawn(); st.sp = Math.max(0.28, 0.8 - (DUR - st.t) * 0.01) / (1 + (LV[JG.tl] - 1) * 0.5) * (0.7 + Math.random() * 0.6); }
-      var fz = st.freeze > 0 ? 0.08 : 1; if (st.freeze > 0) st.freeze -= dt; st.tg.forEach(function (g) { g.x += g.v * dt * fz; g.ph += dt * 4 * fz; }); st.tg = st.tg.filter(function (g) { return g.x > -90 && g.x < W + 90; });
+      var fr = st.combo >= 10; st.fr = fr; st.rush -= dt; if (st.rush <= 0) { st.rush = 9 + Math.random() * 4; for (var q = 0; q < 6; q++) setTimeout(spawn, q * 90); pop(W / 2, 110, "¡OLEADA!", "#ff8a65"); st.shake = 0.3; }
+      if (st.sp <= 0 && st.tg.length < 24) { spawn(); if (Math.random() < (fr ? 0.7 : 0.35)) spawn(); if (fr && Math.random() < 0.3) spawn(); st.sp = Math.max(0.1, 0.42 - (DUR - st.t) * 0.007) / (1 + (LV[JG.tl] - 1) * 0.5) * (0.6 + Math.random() * 0.5) * (fr ? 0.6 : 1); }
+      var fz = st.freeze > 0 ? 0.08 : 1; if (st.freeze > 0) st.freeze -= dt; st.tg.forEach(function (g) { g.x += g.v * dt * fz * (g.zz ? 1 + 0.6 * Math.sin(g.ph * 1.3) : 1); g.ph += dt * 4 * fz; }); st.tg.forEach(function (g) {
+        g.life -= dt * fz; var m2 = g.type === "mixer" ? g.r * 1.7 : g.r;
+        if (g.life > 0) { if (g.x > m2 && g.x < W - m2) g.in = true; if (g.in) { if (g.x < m2 && g.v < 0) { g.x = m2; g.v = -g.v; } else if (g.x > W - m2 && g.v > 0) { g.x = W - m2; g.v = -g.v; } } }
+      });
+      for (var a1 = 0; a1 < st.tg.length; a1++) for (var b1 = a1 + 1; b1 < st.tg.length; b1++) { var A = st.tg[a1], B = st.tg[b1]; if (A.y === B.y && A.in && B.in && Math.abs(A.x - B.x) < A.r + B.r && (A.x - B.x) * (A.v - B.v) < 0) { var tv = A.v; A.v = B.v; B.v = tv; var sg = A.x < B.x ? -1 : 1; A.x += sg * 2; B.x -= sg * 2; } }
+      st.tg = st.tg.filter(function (g) { return g.x > -90 && g.x < W + 90; });
       st.fx.forEach(function (f) { f.y -= 28 * dt; f.a -= dt * 1.3; }); st.fx = st.fx.filter(function (f) { return f.a > 0; });
-      if (st.flash) st.flash.a -= dt * 4;
+      if (st.flash) st.flash.a -= dt * 4; st.shake = Math.max(0, st.shake - dt); st.pt.forEach(function (q) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; q.a -= dt * 2.2; }); st.pt = st.pt.filter(function (q) { return q.a > 0; });
       draw();
       if (st.t <= 0) return end();
       requestAnimationFrame(loop);
