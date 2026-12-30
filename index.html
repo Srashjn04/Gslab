@@ -2599,7 +2599,8 @@ function lsave(a) {
 function edGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return localStorage.getItem(k); } }
 function edSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { localStorage.setItem(k, v); } }
 var ED_SHIM = '<script>try{Object.defineProperty(window,"localStorage",{configurable:true,get:function(){return window.sessionStorage;}});}catch(e){}<\/script>';
-function edDoc(h) { return /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, function (m) { return m + ED_SHIM; }) : h; }
+var ED_CSS = "@media screen{\nmain{padding:14px}\nheader{box-shadow:0 1px 0 rgba(0,0,0,.18)}\n.card{border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.08)}\nh2{background:transparent;color:var(--tx);text-align:left;font-size:17px;padding:2px 0 2px 10px;margin:16px 0 10px;border-radius:0;border-left:4px solid var(--y)}\nh3{font-size:14px}\n.f{border-radius:10px;padding:10px;min-height:42px}\n.f:focus,td input:focus{outline:0;box-shadow:0 0 0 2px var(--y);border-color:var(--y)}\n.wrap{border:1px solid var(--bd);border-radius:12px;background:var(--card)}\ntable{border:0}\nth{background:transparent;color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.03em;border:0;border-bottom:2px solid var(--y);padding:9px 4px}\ntd{border:0;border-bottom:1px solid var(--bd)}\ntd+td{border-left:1px solid rgba(128,128,128,.14)}\nth+th{border-left:0}\ntr:last-child>td{border-bottom:0}\ntfoot td{border-top:2px solid var(--bd);font-weight:700}\ntd input{min-height:42px}\nbutton{border-radius:10px}\n}";
+function edDoc(h) { h = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, function (m) { return m + ED_SHIM; }) : h; return /<\/head>/i.test(h) ? h.replace(/<\/head>/i, function () { return "<style>" + ED_CSS + "</style></head>"; }) : h; }
 var store = {
   list: function (k) {
     return lrecs()
@@ -2796,7 +2797,7 @@ function avFoto() {
   u.addEventListener("input", upd); u.addEventListener("change", upd); upd();
 })();
 /* ---- aviso de versión nueva ---- */
-var APP_VER = "2026-12-30 12:11";
+var APP_VER = "2026-12-30 12:58";
 function verBanner(newV) {
   if ($("verBn")) return;
   var d = document.createElement("div"); d.id = "verBn";
