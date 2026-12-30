@@ -742,6 +742,9 @@ dialog select {
 .jg-mem button.up{background:var(--card)}.jg-mem button.ok{background:var(--okbg)}.jg-h{margin:10px 0;padding-left:18px}
 .jg-tr{max-width:460px;margin:0 auto}.jg-tr canvas{display:block;width:100%;border-radius:14px;touch-action:none;cursor:crosshair;background:#1d2733;-webkit-user-select:none;user-select:none}
 .jg-tr .jg-end{text-align:center;padding:14px 6px}.jg-tr .jg-end b.big{font-size:44px;display:block;line-height:1.1}.jg-help{max-width:460px;margin:0 auto;line-height:1.5}.jg-help li{margin:4px 0}
+.jg-ctl{display:flex;gap:10px;margin:10px auto 0;max-width:460px}.jg-ctl button{flex:1;height:68px;font-size:30px;touch-action:none;-webkit-user-select:none;user-select:none;border-radius:14px}
+.jg-av{display:flex;gap:10px;margin:8px 0}.jg-av button{width:64px;height:64px;padding:0;border-radius:50%;border:3px solid var(--bd);background:#222;overflow:hidden;cursor:pointer}.jg-av button.on{border-color:var(--y)}.jg-av img{width:100%;height:100%;object-fit:cover;display:block}
+.jg-code{font-size:40px;font-weight:800;letter-spacing:8px;text-align:center;margin:8px 0}.jg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.jg-row input{width:110px;font-size:22px;text-transform:uppercase;letter-spacing:4px;text-align:center}
 @media(max-width:480px){.jg-tt{grid-template-columns:repeat(3,80px)}.jg-tt button{height:80px}.jg-mem{grid-template-columns:repeat(4,68px)}.jg-mem button{height:68px}}
 .pn {
   background: var(--card);
@@ -2786,7 +2789,7 @@ function avFoto() {
   u.addEventListener("input", upd); u.addEventListener("change", upd); upd();
 })();
 /* ---- aviso de versión nueva ---- */
-var APP_VER = "2026-12-30 08:26";
+var APP_VER = "2026-12-30 08:35";
 function verBanner(newV) {
   if ($("verBn")) return;
   var d = document.createElement("div"); d.id = "verBn";
@@ -2936,7 +2939,7 @@ function jgSc() { try { return JSON.parse(localStorage.getItem("gs_juegos")) || 
 function jgAdd(k, f) { var s = jgSc(); s[k] = s[k] || { g: 0, e: 0, p: 0 }; f(s[k]); try { localStorage.setItem("gs_juegos", JSON.stringify(s)); } catch (e) {} }
 function jgRow(k) { var s = (jgSc()[k]) || { g: 0, e: 0, p: 0 }; return "Ganaste " + s.g + " · Empates " + s.e + " · Perdiste " + s.p; }
 function juegosPage() {
-  var M = $("main"), games = [["tateti", "❌⭕", "Ta-te-ti", "Contra la compu o entre dos"], ["c4", "🔴🟡", "4 en raya", "Juntá cuatro fichas en línea"], ["mem", "🧪", "Memoria", "Encontrá los pares del laboratorio"], ["num", "🔢", "Adiviná el número", "Del 1 al 100, con pistas"], ["tiro", "🎯", "Tiro al blanco", "Disparale a las probetas que fallan"]];
+  var M = $("main"), games = [["tateti", "❌⭕", "Ta-te-ti", "Contra la compu o entre dos"], ["c4", "🔴🟡", "4 en raya", "Juntá cuatro fichas en línea"], ["mem", "🧪", "Memoria", "Encontrá los pares del laboratorio"], ["num", "🔢", "Adiviná el número", "Del 1 al 100, con pistas"], ["tiro", "🎯", "Tiro al blanco", "Disparale a las probetas que fallan"], ["duelo", "⚔️", "Duelo en el laboratorio", "Dos jugadores, cada uno en su celular"]];
   var h = '<div class="hd no-print"><div><h1>Descanso 🎮</h1><small>Mini juegos para despejarse un rato</small></div>' + (JG.g !== "menu" ? '<div><button class="o" id="jgBack">← Juegos</button></div>' : "") + "</div>";
   if (JG.g === "menu") {
     h += '<div class="jg-menu">' + games.map(function (g) { return '<button class="jg-card" data-jg="' + g[0] + '"><span class="jg-e">' + g[1] + "</span><b>" + g[2] + "</b><small>" + g[3] + "</small></button>"; }).join("") + "</div>";
@@ -2954,6 +2957,7 @@ function juegosPage() {
   else if (JG.g === "c4") c4(box, opts, bindOpts);
   else if (JG.g === "mem") memoria(box);
   else if (JG.g === "tiro") tiro(box);
+  else if (JG.g === "duelo") duelo(box);
   else numero(box);
 }
 function tateti(box, opts, bindOpts) {
@@ -3154,6 +3158,166 @@ function tiro(box) {
     requestAnimationFrame(loop);
   }
   intro(null);
+}
+
+/* ---- Duelo en el laboratorio: 2 jugadores, cada uno en su celular (Supabase Realtime, canal broadcast) ---- */
+function rtOpen(name, onmsg, onstat) {
+  var base = (typeof window.__RT_URL === "string" && window.__RT_URL) || (SUPA.url && SUPA.url.indexOf("http") === 0 ? SUPA.url.replace(/^http/, "ws") + "/realtime/v1/websocket?apikey=" + encodeURIComponent(SUPA.key) + "&vsn=1.0.0" : "");
+  var o = { ws: null, ok: false, closed: false, ref: 1, hb: 0 }, topic = "realtime:" + name;
+  function raw(m) { try { if (o.ws && o.ws.readyState === 1) o.ws.send(JSON.stringify(m)); } catch (e) {} }
+  o.send = function (ev, pl) { if (o.ok) raw({ topic: topic, event: "broadcast", payload: { type: "broadcast", event: ev, payload: pl || {} }, ref: String(o.ref++) }); };
+  o.close = function () { o.closed = true; o.ok = false; clearInterval(o.hb); try { o.ws && o.ws.close(); } catch (e) {} };
+  if (!base) { setTimeout(function () { onstat("nocfg"); }, 0); return o; }
+  try { o.ws = new WebSocket(base); } catch (e) { setTimeout(function () { onstat("err"); }, 0); return o; }
+  o.ws.onopen = function () {
+    raw({ topic: topic, event: "phx_join", payload: { config: { broadcast: { ack: false, self: false }, presence: { key: "" }, postgres_changes: [], private: false }, access_token: SUPA.key || "" }, ref: String(o.ref++) });
+    o.hb = setInterval(function () { raw({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(o.ref++) }); }, 25000);
+  };
+  o.ws.onmessage = function (e) {
+    var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m.event === "phx_reply" && m.topic === topic) { if (m.payload && m.payload.status === "ok") { o.ok = true; onstat("ok"); } else onstat("err"); }
+    else if (m.event === "broadcast" && m.payload) onmsg(m.payload.event, m.payload.payload || {});
+    else if (m.event === "phx_error") onstat("err");
+  };
+  o.ws.onclose = function () { var was = o.ok; o.ok = false; if (!o.closed) onstat(was ? "close" : "err"); };
+  o.ws.onerror = function () {};
+  return o;
+}
+function duelo(box) {
+  var W = 360, H = 480, HP = 5, RT_S = 30, BS = 330, PS = 175, CD = 0.38, PY = { host: H - 52, guest: 52 };
+  var OBS = [[40, 212, 80, 18], [240, 250, 80, 18], [140, 231, 80, 18]], OBI = ["⚖️", "🧪", "🔬"], FRM = null, S = null, rt = null;
+  JG.dav = JG.dav || 0;
+  var NM = (typeof ME !== "undefined" && ME && ME.n) ? String(ME.n).charAt(0).toUpperCase() + String(ME.n).slice(1) : "Jugador";
+  function code4() { var c = "ABCDEFGHJKMNPQRSTUVWXYZ", r = ""; for (var i = 0; i < 4; i++) r += c.charAt(Math.floor(Math.random() * c.length)); return r; }
+  function avPick() { var im = tiroImgs(); return '<div class="jg-av">' + TIRO_PJ.map(function (u, i) { return '<button data-av="' + i + '" class="' + (JG.dav === i ? "on" : "") + '"><img src="' + u + '" alt=""></button>'; }).join("") + "</div>"; }
+  function lobby(msg) {
+    cleanup();
+    box.innerHTML = '<div class="jg-tr"><p class="jg-msg">⚔️ Duelo en el laboratorio</p><p class="mut">Dos jugadores, cada uno en su celular. Esquivá, usá las mesadas de cobertura y dispará: 5 impactos y se acaba la ronda. Gana el mejor de 3.</p>' + (msg ? '<p style="color:#ff8a80"><b>' + msg + "</b></p>" : "") +
+      "<p><b>Elegí tu personaje</b></p>" + avPick() +
+      '<div class="jg-row"><button id="dCrear">Crear sala</button></div><div class="jg-row"><input id="dCod" maxlength="4" placeholder="CÓDIGO" autocomplete="off"><button class="o" id="dUnir">Unirme</button></div>' +
+      '<small class="mut">Uno crea la sala y le pasa el código al otro (por WhatsApp, por ejemplo). Los dos tienen que tener la app abierta con internet.</small></div>';
+    box.querySelectorAll("[data-av]").forEach(function (b) { b.onclick = function () { JG.dav = +b.dataset.av; lobby(); }; });
+    $("dCrear").onclick = function () { begin("host", code4()); };
+    $("dUnir").onclick = function () { var c = ($("dCod").value || "").toUpperCase().replace(/[^A-Z]/g, ""); if (c.length !== 4) { $("dCod").focus(); return; } begin("guest", c); };
+  }
+  var keyH = null, keyU = null;
+  function cleanup() { if (rt) { try { rt.send("bye", {}); } catch (e) {} rt.close(); rt = null; } if (keyH) { document.removeEventListener("keydown", keyH); document.removeEventListener("keyup", keyU); keyH = keyU = null; } S = null; }
+  function begin(role, code) {
+    S = { role: role, code: code, me: { x: 180, hp: HP }, rv: { x: 180, rx: 180, hp: HP, av: 0, name: "Rival" }, bl: [], round: 0, sc: [0, 0], phase: "wait", t: 0, cd: 0, inp: { l: 0, r: 0, f: 0 }, cool: 0, ptx: 0, lastRx: Date.now(), msg: "", tmo: 0, last: 0, joined: false, rematch: 0, flashRv: 0, flashMe: 0 };
+    var st = S, myI = role === "host" ? 0 : 1;
+    rt = rtOpen("duelo-" + code, on, function (s) {
+      if (!S || S !== st) return;
+      if (s === "nocfg") return lobby("La nube no está configurada en esta versión de la app.");
+      if (s === "err") return lobby("No pude conectar con la sala. Revisá tu internet e intentá de nuevo.");
+      if (s === "close" && st.phase !== "over") return lobby("Se cortó la conexión.");
+      if (s === "ok") { st.msg = role === "host" ? "Sala creada. Esperando al rival…" : "Buscando la sala " + code + "…"; st.tmo = Date.now(); if (role === "guest") joinPing(); }
+    });
+    function joinPing() { if (!S || S !== st || st.joined) return; rt.send("join", { av: JG.dav, name: NM }); if (Date.now() - st.tmo > 12000) { return lobby("No encontré la sala " + code + ". Fijate que el código sea correcto y que el otro ya la haya creado."); } setTimeout(joinPing, 1000); }
+    keyH = function (e) { var k = e.key; if (k === "ArrowLeft" || k === "a" || k === "A") st.inp.l = 1; else if (k === "ArrowRight" || k === "d" || k === "D") st.inp.r = 1; else if (k === " " || k === "ArrowUp" || k === "w" || k === "W") st.inp.f = 1; else return; e.preventDefault(); };
+    keyU = function (e) { var k = e.key; if (k === "ArrowLeft" || k === "a" || k === "A") st.inp.l = 0; else if (k === "ArrowRight" || k === "d" || k === "D") st.inp.r = 0; else if (k === " " || k === "ArrowUp" || k === "w" || k === "W") st.inp.f = 0; };
+    document.addEventListener("keydown", keyH); document.addEventListener("keyup", keyU);
+    function startRound(n) {
+      st.round = n; st.me.hp = HP; st.rv.hp = HP; st.me.x = 180; st.rv.x = st.rv.rx = 180; st.bl = []; st.phase = "count"; st.cd = 3; st.cool = 0; st.msg = "";
+    }
+    function on(ev, d) {
+      if (!S || S !== st) return; st.lastRx = Date.now();
+      if (ev === "join" && role === "host") { st.rv.av = d.av | 0; st.rv.name = d.name || "Rival"; rt.send("ready", { av: JG.dav, name: NM }); if (!st.joined) { st.joined = true; setTimeout(function () { if (S === st) { startRound(1); rt.send("round", { n: 1, sc: st.sc }); } }, 900); } }
+      else if (ev === "ready" && role === "guest") { st.rv.av = d.av | 0; st.rv.name = d.name || "Rival"; st.joined = true; st.msg = ""; }
+      else if (ev === "round") { st.joined = true; if (role === "guest") { st.sc = d.sc || st.sc; startRound(d.n); } }
+      else if (ev === "p") st.rv.rx = +d.x || 180;
+      else if (ev === "f") { var rx = +d.x || 180; st.rv.rx = rx; st.rv.x = rx; st.bl.push({ x: rx, y: role === "host" ? PY.guest : PY.host, vy: role === "host" ? BS : -BS, o: 1 }); }
+      else if (ev === "hit") { st.rv.hp = d.hp | 0; st.flashRv = 0.25; var bi = -1, bd = 1e9; st.bl.forEach(function (b, i) { if (b.o === 0) { var dd = Math.abs(b.x - st.rv.x) + Math.abs(b.y - (role === "host" ? PY.guest : PY.host)); if (dd < bd) { bd = dd; bi = i; } } }); if (bi >= 0) st.bl.splice(bi, 1); }
+      else if (ev === "res" && role === "guest") {
+        st.sc = d.sc; st.fin = d.fin; st.phase = d.fin ? "over" : "roundend";
+        if (d.fin) { var fw = st.sc[0] > st.sc[1] ? 0 : st.sc[1] > st.sc[0] ? 1 : -1; st.msg = fw < 0 ? "Empate final" : fw === myI ? "🏆 ¡Ganaste el duelo!" : "Ganó " + st.rv.name; var s3 = jgSc(); s3.duelo = s3.duelo || { g: 0, e: 0, p: 0 }; if (fw < 0) s3.duelo.e++; else if (fw === myI) s3.duelo.g++; else s3.duelo.p++; try { localStorage.setItem("gs_juegos", JSON.stringify(s3)); } catch (e) {} }
+        else st.msg = d.w < 0 ? "¡Empate!" : d.w === myI ? "¡Ganaste la ronda!" : "Perdiste la ronda";
+      }
+      else if (ev === "again") { st.sc = [0, 0]; if (role === "host") { startRound(1); rt.send("round", { n: 1, sc: st.sc }); } }
+      else if (ev === "bye") { if (st.phase !== "over") { st.phase = "over"; st.msg = "El rival salió de la partida."; st.gone = true; } }
+    }
+    function res(w) {
+      if (w >= 0) st.sc[w]++;
+      var fin = st.sc[0] >= 2 || st.sc[1] >= 2 || st.round >= 5, who = w < 0 ? "¡Empate!" : (w === myI ? "¡Ganaste la ronda!" : "Perdiste la ronda"), txt;
+      if (fin) { var fw = st.sc[0] > st.sc[1] ? 0 : st.sc[1] > st.sc[0] ? 1 : -1; txt = fw < 0 ? "Empate final" : fw === myI ? "🏆 ¡Ganaste el duelo!" : "Ganó " + st.rv.name; }
+      rt.send("res", { sc: st.sc, fin: fin, txt: "" , w: w });
+      st.phase = fin ? "over" : "roundend"; st.msg = fin ? txt : who; st.fin = fin;
+      if (fin) { var s2 = jgSc(); s2.duelo = s2.duelo || { g: 0, e: 0, p: 0 }; var fw2 = st.sc[0] > st.sc[1] ? 0 : st.sc[1] > st.sc[0] ? 1 : -1; if (fw2 < 0) s2.duelo.e++; else if (fw2 === myI) s2.duelo.g++; else s2.duelo.p++; try { localStorage.setItem("gs_juegos", JSON.stringify(s2)); } catch (e) {} }
+      else setTimeout(function () { if (S === st && st.phase === "roundend") { startRound(st.round + 1); rt.send("round", { n: st.round, sc: st.sc }); } }, 3200);
+    }
+    box.innerHTML = '<div class="jg-tr"><p class="jg-msg" id="dHead"></p><canvas id="dCv"></canvas><div class="jg-ctl"><button class="o" id="dL">◀</button><button id="dF">🔥</button><button class="o" id="dR">▶</button></div><p style="text-align:center"><button class="o" id="dEx">Salir de la sala</button></p></div>';
+    var cv = $("dCv"), cx = cv.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.min(cv.parentNode.clientWidth || 360, 460);
+    cv.style.width = cw + "px"; cv.style.height = Math.round(cw * H / W) + "px"; cv.width = Math.round(cw * dpr); cv.height = Math.round(cw * H / W * dpr); var k = cv.width / W;
+    function hold(id, key) { var b = $(id); function dn(e) { e.preventDefault(); st.inp[key] = 1; } function up(e) { st.inp[key] = 0; } b.addEventListener("pointerdown", dn); b.addEventListener("pointerup", up); b.addEventListener("pointerleave", up); b.addEventListener("pointercancel", up); b.addEventListener("contextmenu", function (e) { e.preventDefault(); }); }
+    hold("dL", "l"); hold("dR", "r"); hold("dF", "f");
+    $("dEx").onclick = function () { lobby(); };
+    function sx(x) { return role === "host" ? x : W - x; } function sy(y) { return role === "host" ? y : H - y; }
+    function srect(r) { return role === "host" ? r : [W - r[0] - r[2], H - r[1] - r[3], r[2], r[3]]; }
+    function avatar(x, y, idx, ring, flash) {
+      var im = tiroImgs()[idx]; cx.save(); cx.beginPath(); cx.arc(x, y, 22, 0, 6.3); cx.clip();
+      if (im && im.complete && im.naturalWidth) cx.drawImage(im, x - 22, y - 22, 44, 44); else { cx.fillStyle = "#fdd835"; cx.fillRect(x - 22, y - 22, 44, 44); }
+      if (flash > 0) { cx.fillStyle = "rgba(255,50,50," + Math.min(.7, flash * 3) + ")"; cx.fillRect(x - 22, y - 22, 44, 44); }
+      cx.restore(); cx.strokeStyle = ring; cx.lineWidth = 4; cx.beginPath(); cx.arc(x, y, 22, 0, 6.3); cx.stroke();
+    }
+    function hearts(n) { var h = ""; for (var i = 0; i < HP; i++) h += i < n ? "❤️" : "🖤"; return h; }
+    function draw() {
+      cx.setTransform(k, 0, 0, k, 0, 0);
+      var g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#2a3a4f"); g.addColorStop(1, "#18212c"); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+      cx.strokeStyle = "rgba(255,255,255,.05)"; cx.lineWidth = 1; for (var i = 0; i < W; i += 40) { cx.beginPath(); cx.moveTo(i, 0); cx.lineTo(i, H); cx.stroke(); } for (i = 0; i < H; i += 40) { cx.beginPath(); cx.moveTo(0, i); cx.lineTo(W, i); cx.stroke(); }
+      cx.strokeStyle = "rgba(253,216,53,.25)"; cx.setLineDash([8, 8]); cx.beginPath(); cx.moveTo(0, H / 2); cx.lineTo(W, H / 2); cx.stroke(); cx.setLineDash([]);
+      OBS.forEach(function (o, i) { var r = srect(o); cx.fillStyle = "#566b82"; cx.fillRect(r[0], r[1], r[2], r[3]); cx.fillStyle = "#7f95ad"; cx.fillRect(r[0], r[1], r[2], 4); cx.font = "14px sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(OBI[i], r[0] + r[2] / 2, r[1] + r[3] / 2 + 1); });
+      st.bl.forEach(function (b) { cx.fillStyle = b.o === 0 ? "#ffd54f" : "#ff7043"; cx.beginPath(); cx.arc(sx(b.x), sy(b.y), 5, 0, 6.3); cx.fill(); });
+      var myY = role === "host" ? PY.host : PY.guest, rvY = role === "host" ? PY.guest : PY.host;
+      avatar(sx(st.rv.x), sy(rvY), st.rv.av, "#ef5350", st.flashRv); avatar(sx(st.me.x), sy(myY), JG.dav, "#66bb6a", st.flashMe);
+      cx.textBaseline = "alphabetic"; cx.fillStyle = "rgba(0,0,0,.35)"; cx.fillRect(0, 0, W, 30); cx.fillRect(0, H - 30, W, 30);
+      cx.fillStyle = "#fff"; cx.font = "bold 13px sans-serif"; cx.textAlign = "left"; cx.fillText(st.rv.name + "  " + hearts(st.rv.hp), 8, 20); cx.fillText("Vos  " + hearts(st.me.hp), 8, H - 10);
+      cx.textAlign = "right"; cx.fillText("Rondas " + st.sc[1 - myI] + " (rival) – " + st.sc[myI] + " (vos)", W - 8, 20); if (st.phase === "play") cx.fillText(Math.ceil(Math.max(0, st.t)) + " s", W - 8, H - 10);
+      if (st.phase !== "play") {
+        cx.fillStyle = "rgba(0,0,0,.55)"; cx.fillRect(0, 150, W, 180); cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.font = "bold 22px sans-serif";
+        var big = st.phase === "count" ? "Ronda " + st.round + " · " + Math.ceil(st.cd) : st.phase === "wait" ? "Sala " + code : st.msg;
+        cx.fillText(big, W / 2, 215); cx.font = "14px sans-serif"; cx.fillStyle = "#cfd8dc";
+        if (st.phase === "wait") cx.fillText(st.msg, W / 2, 245); else if (st.phase === "count") cx.fillText("◀ ▶ para moverte · 🔥 para disparar", W / 2, 245); else if (st.phase === "roundend") cx.fillText("Siguiente ronda en unos segundos…", W / 2, 245); else if (st.phase === "over") cx.fillText(st.gone ? "" : "Resultado: " + st.sc[myI] + " a " + st.sc[1 - myI], W / 2, 245);
+      }
+    }
+    function loop(ts) {
+      if (S !== st || !document.body.contains(cv)) { if (S === st) cleanup(); return; }
+      var dt = st.last ? Math.min(0.05, (ts - st.last) / 1000) : 0; st.last = ts;
+      $("dHead").textContent = "⚔️ Sala " + code + (rt && rt.ok ? "" : " · conectando…");
+      if (st.phase === "count") { st.cd -= dt; if (st.cd <= 0) { st.phase = "play"; st.t = RT_S; } }
+      if (st.phase === "play" || st.phase === "count") {
+        var dx = (st.inp.r - st.inp.l) * PS * dt * (role === "host" ? 1 : -1); st.me.x = Math.max(22, Math.min(W - 22, st.me.x + dx));
+        st.ptx -= dt; if (st.ptx <= 0 && rt) { rt.send("p", { x: Math.round(st.me.x) }); st.ptx = 0.09; }
+      }
+      st.rv.x += (st.rv.rx - st.rv.x) * Math.min(1, dt * 14);
+      if (st.phase === "play") {
+        st.t -= dt; st.cool -= dt;
+        if (st.inp.f && st.cool <= 0 && st.me.hp > 0) { st.cool = CD; var my = role === "host" ? PY.host : PY.guest; st.bl.push({ x: st.me.x, y: my, vy: role === "host" ? -BS : BS, o: 0 }); rt.send("f", { x: Math.round(st.me.x) }); }
+        var myY = role === "host" ? PY.host : PY.guest;
+        st.bl = st.bl.filter(function (b) {
+          b.y += b.vy * dt; if (b.y < -10 || b.y > H + 10) return false;
+          for (var i = 0; i < OBS.length; i++) { var o = OBS[i]; if (b.x >= o[0] && b.x <= o[0] + o[2] && b.y >= o[1] && b.y <= o[1] + o[3]) return false; }
+          if (b.o === 1 && st.me.hp > 0) { var ddx = b.x - st.me.x, ddy = b.y - myY; if (ddx * ddx + ddy * ddy <= 22 * 22) { st.me.hp--; st.flashMe = 0.25; rt.send("hit", { hp: st.me.hp }); return false; } }
+          return true;
+        });
+        if (st.flashMe > 0) st.flashMe -= dt; if (st.flashRv > 0) st.flashRv -= dt;
+        if (role === "host" && (st.me.hp <= 0 || st.rv.hp <= 0 || st.t <= 0)) { var w; if (st.me.hp <= 0 && st.rv.hp <= 0) w = -1; else if (st.me.hp <= 0) w = 1; else if (st.rv.hp <= 0) w = 0; else w = st.me.hp > st.rv.hp ? 0 : st.me.hp < st.rv.hp ? 1 : -1; res(w); }
+        if (Date.now() - st.lastRx > 9000) { st.phase = "over"; st.msg = "Se perdió la conexión con el rival."; st.gone = true; }
+      }
+      if (st.flashMe > 0 && st.phase !== "play") st.flashMe -= dt;
+      draw(); requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    if (role === "host") { st.msg = "Esperando al rival… pasale el código"; }
+    // botones extra sobre el cartel de espera/fin
+    var extra = document.createElement("p"); extra.style.textAlign = "center"; extra.id = "dExtra"; $("dEx").parentNode.parentNode.insertBefore(extra, $("dEx").parentNode);
+    var iv = setInterval(function () {
+      if (S !== st) return clearInterval(iv);
+      var h = "";
+      if (st.phase === "wait" && role === "host") h = '<span class="jg-code">' + code + '</span><button id="dWa">Mandar por WhatsApp</button>';
+      if (st.phase === "over") h = '<button id="dAg">Revancha</button>';
+      if (extra.dataset.h !== h) { extra.dataset.h = h; extra.innerHTML = h; var wa = $("dWa"), ag = $("dAg"); if (wa) wa.onclick = function () { window.open("https://wa.me/?text=" + encodeURIComponent("Te desafío a un duelo en el laboratorio ⚔️ Entrá a la app → Descanso → Duelo → Unirme, con el código " + code + " https://srashjn04.github.io/Gslab/#juegos"), "_blank"); }; if (ag) ag.onclick = function () { st.sc = [0, 0]; rt.send("again", {}); if (role === "host") { startRound(1); rt.send("round", { n: 1, sc: st.sc }); } else { st.msg = "Esperando que el anfitrión arranque…"; st.phase = "wait"; } }; }
+    }, 300);
+  }
+  lobby();
 }
 function papeleraPage() {
   var M = $("main"), a = trAll().sort(function (x, y) { return String(y.del_at).localeCompare(String(x.del_at)); });
@@ -6729,6 +6893,7 @@ function remShow(html, ms) {
 function remTick() {
   try {
     if (document.body.classList.contains("locked") || !ME || !ME.n || RO()) return;
+    if (document.getElementById("dCv") || document.getElementById("jgTc")) return; /* no interrumpir un juego en curso */
     var L = asHoyItems();
     asBadge();
     var m = remGet(), n = new Date(), hr = n.getHours() + n.getMinutes() / 60;
